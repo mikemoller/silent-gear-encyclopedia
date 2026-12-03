@@ -214,7 +214,7 @@ const ATM10_TRAITS: TraitDef[] = [
     maxLevel: 5,
     conditions: [],
     effects: [{ type: 'silentgear:wielder_effect', effect: 'minecraft:water_breathing' }],
-    extraInfo: ['ATM10 custom trait — activates on a single equipped piece.'],
+    extraInfo: ['ATM10 custom trait: activates on a single equipped piece.'],
   },
   {
     id: 'advanced_flame_ward',
@@ -226,7 +226,7 @@ const ATM10_TRAITS: TraitDef[] = [
       { type: 'silentgear:fireproof' },
       { type: 'silentgear:wielder_effect', effect: 'minecraft:fire_resistance' },
     ],
-    extraInfo: ['ATM10 custom trait — item cannot burn in fire or lava.'],
+    extraInfo: ['ATM10 custom trait: item cannot burn in fire or lava.'],
   },
   {
     id: 'cure_levitation',

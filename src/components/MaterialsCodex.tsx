@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Anvil,
   ArrowDown,
@@ -6,16 +6,15 @@ import {
   Search,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   computeNumberProperty,
   harvestTierRank,
   parseCustomMaterialJson,
 } from '../engine/calculator';
-import {
-  PART_TYPE_LABELS,
-  getStatDisplayLabel,
-} from '../engine/data';
+import { PART_TYPE_LABELS, getStatDisplayLabel } from '../engine/data';
+import { formatCompact, formatFixed, formatInt } from '../engine/format';
 import type {
   MaterialDef,
   NumberPropertyValue,
@@ -27,6 +26,9 @@ interface MaterialsCodexProps {
   materials: MaterialDef[];
   materialMap: Map<string, MaterialDef>;
   traitMap: Map<string, TraitDef>;
+  activePresetName: string;
+  partTab: PartTypeId;
+  onPartTabChange: (pt: PartTypeId) => void;
   selectedMaterialId: string | null;
   onSelectMaterial: (id: string | null) => void;
   onUseInForge: (materialId: string, partType: PartTypeId) => void;
@@ -51,19 +53,17 @@ const PART_TABS: PartTypeId[] = [
 
 function formatMod(m: NumberPropertyValue): string {
   const v = m.value;
-  const trim = (n: number) =>
-    Math.abs(n - Math.round(n)) < 1e-4 ? String(Math.round(n)) : n.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
   switch (m.operation) {
     case 'ADD':
-      return `${v >= 0 ? '+' : ''}${trim(v)}`;
+      return `${v >= 0 ? '+' : '−'}${formatCompact(Math.abs(v), 2)}`;
     case 'MULTIPLY_BASE':
-      return `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`;
+      return `${v >= 0 ? '+' : '−'}${formatInt(Math.abs(v * 100))}%`;
     case 'MULTIPLY_TOTAL':
-      return `×${trim(1 + v)}`;
+      return `×${formatCompact(1 + v, 2)}`;
     case 'MAX':
-      return `↑${trim(v)}`;
+      return `≥${formatCompact(v, 2)}`;
     default:
-      return trim(v);
+      return formatCompact(v, 2);
   }
 }
 
@@ -88,6 +88,9 @@ export function MaterialsCodex({
   materials,
   materialMap,
   traitMap,
+  activePresetName,
+  partTab,
+  onPartTabChange,
   selectedMaterialId,
   onSelectMaterial,
   onUseInForge,
@@ -96,18 +99,33 @@ export function MaterialsCodex({
   onImportCustomMaterial,
   onDeleteCustomMaterial,
 }: MaterialsCodexProps) {
-  const [partTab, setPartTab] = useState<PartTypeId>('main');
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [showVariants, setShowVariants] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('durability');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+
+  // Mobile detail sheet (<dialog>)
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const mobileDialogRef = useRef<HTMLDialogElement>(null);
 
   // Custom JSON Importer state
   const [showImport, setShowImport] = useState(false);
   const [jsonDraft, setJsonDraft] = useState('');
   const [jsonName, setJsonName] = useState('');
   const [importError, setImportError] = useState('');
+  const jsonInputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const dlg = mobileDialogRef.current;
+    if (!dlg) return;
+    if (mobileSheetOpen) {
+      if (!dlg.open) dlg.showModal();
+    } else if (dlg.open) {
+      dlg.close();
+    }
+  }, [mobileSheetOpen]);
 
   const availableCategories = useMemo(() => {
     const set = new Set<string>();
@@ -119,7 +137,7 @@ export function MaterialsCodex({
   }, [materials, partTab]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     const rows = materials.filter((m) => {
       if (!showVariants && m.isVariant) return false;
       if (!m.parts[partTab]) return false;
@@ -136,6 +154,11 @@ export function MaterialsCodex({
     });
 
     rows.sort((a, b) => {
+      // On non-Main tabs, sort by Name unless the user explicitly toggled Name direction
+      if (partTab !== 'main') {
+        const cmp = a.name.localeCompare(b.name);
+        return sortKey === 'name' && sortDir === 'desc' ? -cmp : cmp;
+      }
       let cmp = 0;
       if (sortKey === 'name') {
         cmp = a.name.localeCompare(b.name);
@@ -150,12 +173,20 @@ export function MaterialsCodex({
     });
 
     return rows;
-  }, [materials, partTab, query, categoryFilter, showVariants, sortKey, sortDir]);
+  }, [materials, partTab, deferredQuery, categoryFilter, showVariants, sortKey, sortDir]);
 
   const selectedMaterial =
-    (selectedMaterialId ? materialMap.get(selectedMaterialId) : null) ??
-    filtered[0] ??
-    null;
+    (selectedMaterialId ? materialMap.get(selectedMaterialId) : null) ?? filtered[0] ?? null;
+
+  const orderedSelectedParts = useMemo(() => {
+    if (!selectedMaterial) return [];
+    const entries = Object.entries(selectedMaterial.parts);
+    return entries.sort(([a], [b]) => {
+      if (a === partTab) return -1;
+      if (b === partTab) return 1;
+      return 0;
+    });
+  }, [selectedMaterial, partTab]);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -167,6 +198,7 @@ export function MaterialsCodex({
   };
 
   const renderSortIcon = (key: SortKey) => {
+    if (partTab !== 'main' && key !== 'name') return null;
     if (sortKey !== key) return null;
     return sortDir === 'asc' ? (
       <ArrowUp size={12} aria-hidden="true" />
@@ -175,15 +207,33 @@ export function MaterialsCodex({
     );
   };
 
+  const handlePartTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      onPartTabChange(PART_TABS[(idx + 1) % PART_TABS.length]);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      onPartTabChange(PART_TABS[(idx - 1 + PART_TABS.length) % PART_TABS.length]);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      onPartTabChange(PART_TABS[0]);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      onPartTabChange(PART_TABS[PART_TABS.length - 1]);
+    }
+  };
+
   const handleImportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!jsonDraft.trim()) {
-      setImportError('Paste a Silent Gear 1.21.1 material JSON or pick a .json file first.');
+      setImportError('Paste a Silent Gear 1.21.1 material JSON or choose a .json file.');
+      jsonInputRef.current?.focus();
       return;
     }
     const parsed = parseCustomMaterialJson(jsonDraft, jsonName.trim() || 'custom_material');
     if (parsed.error || !parsed.material) {
-      setImportError(parsed.error ?? 'Could not import material JSON.');
+      setImportError(parsed.error ?? 'Could not parse material JSON. Check syntax and try again.');
+      jsonInputRef.current?.focus();
       return;
     }
     onImportCustomMaterial(parsed.material);
@@ -205,26 +255,131 @@ export function MaterialsCodex({
     reader.readAsText(file);
   };
 
+  const renderInspectorContent = (mat: MaterialDef) => (
+    <div className="stack-md">
+      <div className="row-between" style={{ alignItems: 'flex-start' }}>
+        <div className="row-wrap" style={{ alignItems: 'center' }}>
+          <span className="swatch swatch-lg" style={{ backgroundColor: mat.color }} />
+          <div>
+            <h2 style={{ fontSize: 'var(--text-lg)' }}>{mat.name}</h2>
+            <div className="mono meta-text">{mat.ingredient || mat.id}</div>
+          </div>
+        </div>
+        {customMaterials.some((c) => c.id === mat.id) && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon btn-sm"
+            aria-label={`Remove custom material ${mat.name}`}
+            onClick={() => {
+              onDeleteCustomMaterial(mat.id);
+              setMobileSheetOpen(false);
+            }}
+          >
+            <Trash2 size={14} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <div className="row-wrap">
+        {mat.categories.map((c) => (
+          <span key={c} className="chip">
+            {c}
+          </span>
+        ))}
+        <span className="chip">{mat.canSalvage ? 'Salvageable' : 'Non-salvageable'}</span>
+      </div>
+
+      <button
+        type="button"
+        className="btn btn-primary"
+        onClick={() => {
+          setMobileSheetOpen(false);
+          onUseInForge(
+            mat.id,
+            mat.parts[partTab] ? partTab : (Object.keys(mat.parts)[0] as PartTypeId)
+          );
+        }}
+      >
+        <Anvil size={15} aria-hidden="true" />
+        Build with {mat.name} in Forge
+      </button>
+
+      {orderedSelectedParts.map(([pt, pd]) => (
+        <div
+          key={pt}
+          className="stack-sm"
+          style={{
+            borderTop: '1px solid var(--border-subtle)',
+            paddingTop: 'var(--space-3)',
+          }}
+        >
+          <div className="row-between">
+            <h3 style={{ fontSize: 'var(--text-sm)' }}>
+              {PART_TYPE_LABELS[pt]?.label ?? pt}
+              {pt === partTab && partTab !== 'main' && (
+                <span className="chip chip-neutral-strong" style={{ marginInlineStart: 8 }}>
+                  Active slot
+                </span>
+              )}
+            </h3>
+            {pd.harvestTier && (
+              <span className="chip chip-info num">Tier {pd.harvestTier.levelHint}</span>
+            )}
+          </div>
+
+          <div className="stat-rows">
+            {Object.entries(pd.stats)
+              .filter(([k]) => !k.startsWith('armor/'))
+              .map(([k, mods]) => (
+                <div key={k} className="stat-row" style={{ paddingBlock: 6 }}>
+                  <span className="stat-label">{getStatDisplayLabel(k)}</span>
+                  <span className="stat-value num">{mods.map(formatMod).join(', ')}</span>
+                </div>
+              ))}
+          </div>
+
+          {pd.traits.length > 0 && (
+            <div className="row-wrap">
+              {pd.traits.map((t, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setMobileSheetOpen(false);
+                    onInspectTrait(t.trait);
+                  }}
+                >
+                  {traitMap.get(t.trait)?.name ?? t.trait} Lv.{t.level}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <section aria-labelledby="materials-heading">
       <div className="workspace-header">
         <div className="workspace-title-block">
           <h1 id="materials-heading">Materials Codex</h1>
           <p className="workspace-subtitle">
-            Compare exact Silent Gear 1.21.1 stats across every part slot. Switch the Pack preset
-            in the top bar for ProgTech or ATM10 materials, or import custom datapack JSONs.
+            {activePresetName} · {filtered.length} materials for{' '}
+            {PART_TYPE_LABELS[partTab]?.label ?? partTab}.
           </p>
         </div>
 
         <div className="workspace-controls">
           <button
             type="button"
-            className="btn"
+            className={`btn ${showImport ? 'btn-toggled' : ''}`}
             aria-expanded={showImport}
             onClick={() => setShowImport((v) => !v)}
           >
             <Upload size={15} aria-hidden="true" />
-            Import Custom JSON
+            Import JSON
           </button>
         </div>
       </div>
@@ -233,14 +388,15 @@ export function MaterialsCodex({
       {showImport && (
         <form
           onSubmit={handleImportSubmit}
-          className="panel panel-tight"
-          style={{ marginBottom: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: 12 }}
+          className="panel panel-tight stack-md"
+          style={{ marginBottom: 'var(--space-5)' }}
         >
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div className="row-between">
             <div>
-              <h2 style={{ fontSize: 'var(--text-base)' }}>Import Custom Material JSON</h2>
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
-                Load any Silent Gear 1.21.1 <code className="mono">silentgear_materials/*.json</code> file. Stored locally in your browser.
+              <h2 style={{ fontSize: 'var(--text-base)' }}>Import custom material JSON</h2>
+              <p className="meta-text">
+                Load any Silent Gear 1.21.1 <code className="mono">silentgear_materials/*.json</code>{' '}
+                file into local browser storage.
               </p>
             </div>
             <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
@@ -254,66 +410,77 @@ export function MaterialsCodex({
             </label>
           </div>
 
-          <div className="two-col">
-            <div>
-              <label htmlFor="custom-mat-id" style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', marginBottom: 4 }}>
-                Fallback ID (optional)
-              </label>
-              <input
-                id="custom-mat-id"
-                type="text"
-                className="field-input"
-                placeholder="e.g. mythril"
-                value={jsonName}
-                onChange={(e) => setJsonName(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="custom-mat-json" style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', marginBottom: 4 }}>
-              Silent Gear 1.21.1 Material JSON
+          <div style={{ maxWidth: 340 }}>
+            <label htmlFor="custom-mat-id" className="field-label">
+              Fallback ID (optional)
             </label>
-            <textarea
-              id="custom-mat-json"
-              rows={5}
-              className="field-input mono"
-              style={{ padding: 10, fontSize: 'var(--text-xs)', resize: 'vertical' }}
-              placeholder='{"type":"silentgear:simple","display":{"color":"#FF6B2B","name":{"text":"My Metal"}},"properties":{"silentgear:main":{"durability":2000,"attack_damage":7}}}'
-              value={jsonDraft}
-              onChange={(e) => setJsonDraft(e.target.value)}
+            <input
+              id="custom-mat-id"
+              type="text"
+              className="field-input"
+              placeholder="mythril"
+              value={jsonName}
+              onChange={(e) => setJsonName(e.target.value)}
             />
           </div>
 
-          {importError && <div className="inline-error">{importError}</div>}
+          <div>
+            <label htmlFor="custom-mat-json" className="field-label">
+              Material JSON
+            </label>
+            <textarea
+              ref={jsonInputRef}
+              id="custom-mat-json"
+              rows={5}
+              className="field-input mono"
+              aria-invalid={Boolean(importError)}
+              aria-describedby={importError ? 'custom-mat-error' : undefined}
+              style={{ padding: 10, fontSize: 'var(--text-xs)', resize: 'vertical' }}
+              placeholder={'{\n  "type": "silentgear:simple",\n  "display": { "color": "#FF6B2B", "name": { "text": "My Metal" } }\n}'}
+              value={jsonDraft}
+              onChange={(e) => {
+                setJsonDraft(e.target.value);
+                if (importError) setImportError('');
+              }}
+            />
+          </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          {importError && (
+            <div id="custom-mat-error" role="alert" className="inline-error">
+              {importError}
+            </div>
+          )}
+
+          <div className="row-end">
             <button type="button" className="btn btn-sm" onClick={() => setShowImport(false)}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary btn-sm">
-              Import Material
+              Import material
             </button>
           </div>
         </form>
       )}
 
-      {/* Part Slot Filter Tabs */}
+      {/* Part Slot Filter Tabs (WAI-ARIA APG Tabs) */}
       <div
         className="gear-pill-row"
         role="tablist"
         aria-label="Material part slots"
         style={{ marginBottom: 'var(--space-4)' }}
       >
-        {PART_TABS.map((pt) => (
+        {PART_TABS.map((pt, idx) => (
           <button
             key={pt}
+            id={`mat-tab-${pt}`}
             type="button"
             role="tab"
             aria-selected={partTab === pt}
-            aria-pressed={partTab === pt}
+            aria-controls="materials-tabpanel"
+            tabIndex={partTab === pt ? 0 : -1}
             className="gear-pill"
-            onClick={() => setPartTab(pt)}
+            onClick={() => onPartTabChange(pt)}
+            onKeyDown={(e) => handlePartTabKeyDown(e, idx)}
           >
             {PART_TYPE_LABELS[pt]?.short ?? pt}
           </button>
@@ -325,7 +492,8 @@ export function MaterialsCodex({
         <div className="codex-search">
           <Search size={15} className="codex-search-icon" aria-hidden="true" />
           <input
-            type="text"
+            type="search"
+            enterKeyHint="search"
             className="field-input"
             placeholder="Filter by material, ingredient, category, or trait…"
             value={query}
@@ -357,18 +525,30 @@ export function MaterialsCodex({
           <span>Show color &amp; wood variants</span>
         </label>
 
-        <span className="num" style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-          {filtered.length} materials
-        </span>
+        <span className="num meta-text">{formatInt(filtered.length)} materials</span>
       </div>
 
-      {/* Table + Sticky Inspector */}
-      <div className="codex-layout">
-        <div className="table-scroll">
+      {/* Desktop Split-Pane Table + Inspector */}
+      <div
+        id="materials-tabpanel"
+        role="tabpanel"
+        aria-labelledby={`mat-tab-${partTab}`}
+        className="codex-layout"
+      >
+        {/* Desktop Table */}
+        <div className="table-scroll codex-pane-scroll codex-desktop-table">
           <table className="data-table">
             <thead>
               <tr>
-                <th aria-sort={sortKey === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                <th
+                  aria-sort={
+                    sortKey === 'name'
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : undefined
+                  }
+                >
                   <button
                     type="button"
                     className="sort-btn"
@@ -380,7 +560,16 @@ export function MaterialsCodex({
                 </th>
                 {partTab === 'main' ? (
                   <>
-                    <th className="num-col" aria-sort={sortKey === 'tier' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                    <th
+                      className="num-col"
+                      aria-sort={
+                        sortKey === 'tier'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                    >
                       <button
                         type="button"
                         className="sort-btn"
@@ -390,7 +579,16 @@ export function MaterialsCodex({
                         Tier {renderSortIcon('tier')}
                       </button>
                     </th>
-                    <th className="num-col" aria-sort={sortKey === 'durability' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                    <th
+                      className="num-col"
+                      aria-sort={
+                        sortKey === 'durability'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                    >
                       <button
                         type="button"
                         className="sort-btn"
@@ -400,7 +598,16 @@ export function MaterialsCodex({
                         Durability {renderSortIcon('durability')}
                       </button>
                     </th>
-                    <th className="num-col" aria-sort={sortKey === 'attack_damage' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                    <th
+                      className="num-col"
+                      aria-sort={
+                        sortKey === 'attack_damage'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                    >
                       <button
                         type="button"
                         className="sort-btn"
@@ -410,7 +617,16 @@ export function MaterialsCodex({
                         Damage {renderSortIcon('attack_damage')}
                       </button>
                     </th>
-                    <th className="num-col" aria-sort={sortKey === 'harvest_speed' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                    <th
+                      className="num-col"
+                      aria-sort={
+                        sortKey === 'harvest_speed'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                    >
                       <button
                         type="button"
                         className="sort-btn"
@@ -420,7 +636,16 @@ export function MaterialsCodex({
                         Speed {renderSortIcon('harvest_speed')}
                       </button>
                     </th>
-                    <th className="num-col" aria-sort={sortKey === 'armor' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                    <th
+                      className="num-col"
+                      aria-sort={
+                        sortKey === 'armor'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                    >
                       <button
                         type="button"
                         className="sort-btn"
@@ -430,7 +655,16 @@ export function MaterialsCodex({
                         Armor {renderSortIcon('armor')}
                       </button>
                     </th>
-                    <th className="num-col" aria-sort={sortKey === 'charging_value' ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                    <th
+                      className="num-col"
+                      aria-sort={
+                        sortKey === 'charging_value'
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                    >
                       <button
                         type="button"
                         className="sort-btn"
@@ -443,7 +677,7 @@ export function MaterialsCodex({
                   </>
                 ) : (
                   <>
-                    <th>Part Modifiers ({PART_TYPE_LABELS[partTab]?.short})</th>
+                    <th>Part modifiers ({PART_TYPE_LABELS[partTab]?.short})</th>
                     <th>Traits</th>
                   </>
                 )}
@@ -454,7 +688,11 @@ export function MaterialsCodex({
                 <tr>
                   <td colSpan={partTab === 'main' ? 7 : 3}>
                     <div className="empty-state">
-                      <p>No materials match your current filters.</p>
+                      <p>
+                        {query.trim()
+                          ? `No materials match “${query.trim()}”.`
+                          : 'No materials match your current filters.'}
+                      </p>
                       <button
                         type="button"
                         className="btn btn-sm"
@@ -475,18 +713,30 @@ export function MaterialsCodex({
                   return (
                     <tr
                       key={m.id}
+                      className="selectable-row"
                       data-selected={isSel}
                       onClick={() => onSelectMaterial(m.id)}
                     >
                       <td>
-                        <div className="mat-cell">
+                        <button
+                          type="button"
+                          className="row-select-btn"
+                          aria-pressed={isSel}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectMaterial(m.id);
+                          }}
+                        >
                           <span className="swatch" style={{ backgroundColor: m.color }} />
                           <div>
                             <div className="mat-name">
                               {m.name}{' '}
                               {m.source === 'custom' && (
-                                <span className="chip chip-accent" style={{ marginInlineStart: 4 }}>
-                                  Pack
+                                <span
+                                  className="chip chip-neutral-strong"
+                                  style={{ marginInlineStart: 4 }}
+                                >
+                                  {activePresetName}
                                 </span>
                               )}
                               {m.source === 'alloy' && (
@@ -495,11 +745,9 @@ export function MaterialsCodex({
                                 </span>
                               )}
                             </div>
-                            <div className="mat-sub">
-                              {m.categories.slice(0, 3).join(', ')}
-                            </div>
+                            <div className="mat-sub">{m.categories.slice(0, 3).join(', ')}</div>
                           </div>
-                        </div>
+                        </button>
                       </td>
 
                       {partTab === 'main' ? (
@@ -508,25 +756,27 @@ export function MaterialsCodex({
                             {pd?.harvestTier ? pd.harvestTier.levelHint : '—'}
                           </td>
                           <td className="num num-col">
-                            {Math.round(getMainNum(m, 'durability')).toLocaleString()}
+                            {formatInt(getMainNum(m, 'durability'))}
                           </td>
                           <td className="num num-col">
-                            {getMainNum(m, 'attack_damage').toFixed(1)}
+                            {formatFixed(getMainNum(m, 'attack_damage'), 1)}
                           </td>
                           <td className="num num-col">
-                            {getMainNum(m, 'harvest_speed').toFixed(1)}
+                            {formatFixed(getMainNum(m, 'harvest_speed'), 1)}
                           </td>
                           <td className="num num-col">
-                            {getMainNum(m, 'armor') > 0 ? getMainNum(m, 'armor').toFixed(1) : '—'}
+                            {getMainNum(m, 'armor') > 0
+                              ? formatFixed(getMainNum(m, 'armor'), 1)
+                              : '—'}
                           </td>
                           <td className="num num-col">
-                            {getMainNum(m, 'charging_value').toFixed(1)}
+                            {formatFixed(getMainNum(m, 'charging_value'), 1)}
                           </td>
                         </>
                       ) : (
                         <>
                           <td>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                            <div className="row-wrap" style={{ gap: 4 }}>
                               {pd?.harvestTier && (
                                 <span className="chip chip-info num">
                                   Tier {pd.harvestTier.levelHint}
@@ -543,7 +793,7 @@ export function MaterialsCodex({
                             </div>
                           </td>
                           <td>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                            <div className="row-wrap" style={{ gap: 4 }}>
                               {(pd?.traits ?? []).map((t, i) => (
                                 <span key={i} className="chip">
                                   {traitMap.get(t.trait)?.name ?? t.trait} {t.level}
@@ -561,117 +811,68 @@ export function MaterialsCodex({
           </table>
         </div>
 
-        {/* Sticky Material Inspector */}
-        <aside className="forge-sticky" aria-label="Material details">
-          {selectedMaterial ? (
-            <div className="panel panel-tight" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span
-                    className="swatch swatch-lg"
-                    style={{ backgroundColor: selectedMaterial.color }}
-                  />
-                  <div>
-                    <h2 style={{ fontSize: 'var(--text-lg)' }}>{selectedMaterial.name}</h2>
-                    <div className="mono" style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-                      {selectedMaterial.ingredient || selectedMaterial.id}
-                    </div>
-                  </div>
-                </div>
-                {customMaterials.some((c) => c.id === selectedMaterial.id) && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-icon btn-sm"
-                    aria-label={`Delete custom material ${selectedMaterial.name}`}
-                    onClick={() => onDeleteCustomMaterial(selectedMaterial.id)}
-                  >
-                    <Trash2 size={14} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {selectedMaterial.categories.map((c) => (
-                  <span key={c} className="chip">
-                    {c}
-                  </span>
-                ))}
-                <span className="chip">
-                  {selectedMaterial.canSalvage ? 'Salvageable' : 'Non-salvageable'}
-                </span>
-              </div>
-
+        {/* Mobile 2-line List (<= 640px — tap row opens Detail Sheet) */}
+        <div className="mobile-material-list" aria-label="Materials list">
+          {filtered.length === 0 ? (
+            <div className="empty-state">
+              <p>
+                {query.trim()
+                  ? `No materials match “${query.trim()}”.`
+                  : 'No materials match your current filters.'}
+              </p>
               <button
                 type="button"
-                className="btn btn-primary"
-                onClick={() =>
-                  onUseInForge(
-                    selectedMaterial.id,
-                    selectedMaterial.parts[partTab]
-                      ? partTab
-                      : (Object.keys(selectedMaterial.parts)[0] as PartTypeId)
-                  )
-                }
+                className="btn btn-sm"
+                onClick={() => {
+                  setQuery('');
+                  setCategoryFilter('all');
+                }}
               >
-                <Anvil size={15} aria-hidden="true" />
-                Build with {selectedMaterial.name} in Forge
+                Clear filters
               </button>
-
-              {/* Show all supported part slots for this material */}
-              {Object.entries(selectedMaterial.parts).map(([pt, pd]) => (
-                <div
-                  key={pt}
-                  style={{
-                    borderTop: '1px solid var(--border-subtle)',
-                    paddingTop: 12,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
+            </div>
+          ) : (
+            filtered.map((m) => {
+              const pd = m.parts[partTab];
+              const isSel = selectedMaterial?.id === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="mobile-list-row"
+                  data-selected={isSel}
+                  onClick={() => {
+                    onSelectMaterial(m.id);
+                    setMobileSheetOpen(true);
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <h3 style={{ fontSize: 'var(--text-sm)' }}>
-                      {PART_TYPE_LABELS[pt]?.label ?? pt}
-                    </h3>
-                    {pd.harvestTier && (
-                      <span className="chip chip-info num">
-                        Harvest Tier {pd.harvestTier.levelHint}
+                  <span className="row-wrap" style={{ minWidth: 0, alignItems: 'center' }}>
+                    <span className="swatch" style={{ backgroundColor: m.color }} />
+                    <span className="stack-xs" style={{ minWidth: 0 }}>
+                      <span className="mat-name">{m.name}</span>
+                      <span className="mat-sub">
+                        {partTab === 'main'
+                          ? `Tier ${pd?.harvestTier?.levelHint ?? '—'} · Dmg ${formatFixed(getMainNum(m, 'attack_damage'), 1)} · Spd ${formatFixed(getMainNum(m, 'harvest_speed'), 1)}`
+                          : (pd?.traits ?? [])
+                              .map((t) => `${traitMap.get(t.trait)?.name ?? t.trait} ${t.level}`)
+                              .join(', ') || m.categories.slice(0, 2).join(', ')}
                       </span>
-                    )}
-                  </div>
+                    </span>
+                  </span>
+                  <span className="num" style={{ fontWeight: 600, flexShrink: 0 }}>
+                    {partTab === 'main' ? formatInt(getMainNum(m, 'durability')) : 'Inspect'}
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
 
-                  <div className="stat-rows">
-                    {Object.entries(pd.stats)
-                      .filter(([k]) => !k.startsWith('armor/'))
-                      .map(([k, mods]) => (
-                        <div key={k} className="stat-row" style={{ paddingBlock: 5 }}>
-                          <span className="stat-label" style={{ fontSize: 'var(--text-xs)' }}>
-                            {getStatDisplayLabel(k)}
-                          </span>
-                          <span className="num" style={{ fontSize: 'var(--text-xs)', fontWeight: 600 }}>
-                            {mods.map(formatMod).join(', ')}
-                          </span>
-                        </div>
-                      ))}
-                  </div>
-
-                  {pd.traits.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
-                      {pd.traits.map((t, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          className="chip"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => onInspectTrait(t.trait)}
-                        >
-                          {traitMap.get(t.trait)?.name ?? t.trait} Lv.{t.level}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
+        {/* Desktop Bounded Inspector */}
+        <aside className="codex-desktop-inspector" aria-label="Material details">
+          {selectedMaterial ? (
+            <div className="panel panel-tight codex-pane-scroll">
+              {renderInspectorContent(selectedMaterial)}
             </div>
           ) : (
             <div className="panel empty-state">
@@ -680,6 +881,37 @@ export function MaterialsCodex({
           )}
         </aside>
       </div>
+
+      {/* Mobile Material Detail Sheet */}
+      <dialog
+        ref={mobileDialogRef}
+        className="app-dialog"
+        aria-label={selectedMaterial ? `${selectedMaterial.name} details` : 'Material details'}
+        onCancel={(e) => {
+          e.preventDefault();
+          setMobileSheetOpen(false);
+        }}
+        onClick={(e) => {
+          if (e.target === mobileDialogRef.current) setMobileSheetOpen(false);
+        }}
+      >
+        {selectedMaterial && (
+          <div className="dialog-inner">
+            <div className="dialog-head">
+              <span className="panel-title">{selectedMaterial.name}</span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon btn-sm"
+                onClick={() => setMobileSheetOpen(false)}
+                aria-label="Close material details"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="dialog-body">{renderInspectorContent(selectedMaterial)}</div>
+          </div>
+        )}
+      </dialog>
     </section>
   );
 }

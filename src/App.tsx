@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlloyWorkbenchModal } from './components/AlloyWorkbenchModal';
 import { CommandPalette } from './components/CommandPalette';
 import { ForgeSimulator } from './components/ForgeSimulator';
@@ -6,12 +6,9 @@ import { LearnWorkspace } from './components/LearnWorkspace';
 import { MaterialsCodex } from './components/MaterialsCodex';
 import { TopBar } from './components/TopBar';
 import { TraitsAndTools, type ToolsSubTab } from './components/TraitsAndTools';
-import {
-  PRESET_BY_ID,
-  type ModpackPresetId,
-} from './data/presets';
+import { PRESET_BY_ID, type ModpackPresetId } from './data/presets';
 import { buildCompoundAlloy, createDefaultBuild } from './engine/calculator';
-import { BUILTIN_MATERIALS, TRAITS } from './engine/data';
+import { BUILTIN_MATERIALS, PART_TYPE_LABELS, TRAITS } from './engine/data';
 import type {
   CustomAlloyRecipe,
   GearBuild,
@@ -50,10 +47,13 @@ export function App() {
   const [selectedMaterialId, setSelectedMaterialId] = useState<string | null>(
     initialUrl.materialId ?? null
   );
+  const [materialsPartTab, setMaterialsPartTab] = useState<PartTypeId>(
+    initialUrl.partTab ?? 'main'
+  );
   const [selectedTraitId, setSelectedTraitId] = useState<string | null>(
     initialUrl.traitId ?? null
   );
-  const [toolsSubTab, setToolsSubTab] = useState<ToolsSubTab>('traits');
+  const [toolsSubTab, setToolsSubTab] = useState<ToolsSubTab>(initialUrl.subTab ?? 'traits');
 
   const [presetId, setPresetId] = useState<ModpackPresetId>(() => {
     if (initialUrl.preset) return initialUrl.preset;
@@ -94,10 +94,31 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [alloyModalOpen, setAlloyModalOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [toastPaused, setToastPaused] = useState(false);
+
+  const toastPopoverRef = useRef<HTMLDivElement>(null);
+  const shouldPushHistoryRef = useRef(false);
+  const skipNextUrlWriteRef = useRef(false);
 
   const activePreset = PRESET_BY_ID.get(presetId) ?? PRESET_BY_ID.get('vanilla')!;
 
-  // Persist local preferences
+  const navigateTab = useCallback((nextTab: WorkspaceTab) => {
+    shouldPushHistoryRef.current = true;
+    setActiveTab(nextTab);
+  }, []);
+
+  // Persist theme (suppress transitions for 1 frame so switch doesn't smear)
+  const handleToggleTheme = useCallback(() => {
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.classList.remove('theme-switching');
+      });
+    });
+  }, []);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('sg-theme', theme);
@@ -119,13 +140,36 @@ export function App() {
     localStorage.setItem('sg-custom-materials', JSON.stringify(customMaterials));
   }, [customMaterials]);
 
-  // Auto-dismiss toast (longer when Undo action is present)
+  // Show toast in top layer via Popover API so it stays above <dialog>::backdrop
   useEffect(() => {
-    if (!toast) return;
-    const ms = toast.onUndo ? 5500 : 2600;
+    const el = toastPopoverRef.current;
+    if (!el) return;
+    if (toast) {
+      try {
+        if (typeof el.showPopover === 'function' && !el.matches(':popover-open')) {
+          el.showPopover();
+        }
+      } catch {
+        // Fallback: regular fixed overlay
+      }
+    } else {
+      try {
+        if (typeof el.hidePopover === 'function' && el.matches(':popover-open')) {
+          el.hidePopover();
+        }
+      } catch {
+        // Ignore if already closed
+      }
+    }
+  }, [toast]);
+
+  // Auto-dismiss toast (pauses on hover or keyboard focus)
+  useEffect(() => {
+    if (!toast || toastPaused) return;
+    const ms = toast.onUndo ? 6000 : 2800;
     const id = window.setTimeout(() => setToast(null), ms);
     return () => window.clearTimeout(id);
-  }, [toast]);
+  }, [toast, toastPaused]);
 
   // Global Ctrl+K / Cmd+K shortcut
   useEffect(() => {
@@ -137,6 +181,32 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Browser Back / Forward navigation (popstate)
+  useEffect(() => {
+    const onPopState = () => {
+      const urlState = readUrlState();
+      skipNextUrlWriteRef.current = true;
+      setActiveTab(urlState.tab);
+      if (urlState.preset) setPresetId(urlState.preset);
+      setLearnSection(urlState.section);
+      setSelectedMaterialId(urlState.materialId ?? null);
+      setMaterialsPartTab(urlState.partTab ?? 'main');
+      setSelectedTraitId(urlState.traitId ?? null);
+      setToolsSubTab(urlState.subTab ?? 'traits');
+      if (urlState.buildEncoded) {
+        const decoded = decodeBuildFromUrl(urlState.buildEncoded);
+        if (decoded) setBuild(decoded);
+      }
+      if (urlState.compareEncoded) {
+        setCompareBuild(decodeBuildFromUrl(urlState.compareEncoded));
+      } else {
+        setCompareBuild(null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   // Build active catalog: Built-in (core + optional mod_compat) + Preset extras + User Custom + Saved Alloys
@@ -170,24 +240,42 @@ export function App() {
     };
   }, [activePreset, customMaterials, savedAlloys]);
 
-  // Sync URL state cleanly
+  // Sync URL state (push on tab/tool/section navigation, replace on live edits)
   useEffect(() => {
-    writeUrlState({
-      tab: activeTab,
-      preset: presetId,
-      section: activeTab === 'learn' ? learnSection : undefined,
-      materialId: activeTab === 'materials' && selectedMaterialId ? selectedMaterialId : undefined,
-      traitId: activeTab === 'traits' && selectedTraitId ? selectedTraitId : undefined,
-      buildEncoded: activeTab === 'forge' ? encodeBuildForUrl(build) : undefined,
-      compareEncoded:
-        activeTab === 'forge' && compareBuild ? encodeBuildForUrl(compareBuild) : undefined,
-    });
+    if (skipNextUrlWriteRef.current) {
+      skipNextUrlWriteRef.current = false;
+      shouldPushHistoryRef.current = false;
+      return;
+    }
+    const push = shouldPushHistoryRef.current;
+    shouldPushHistoryRef.current = false;
+    writeUrlState(
+      {
+        tab: activeTab,
+        preset: presetId,
+        section: activeTab === 'learn' ? learnSection : undefined,
+        materialId:
+          activeTab === 'materials' && selectedMaterialId ? selectedMaterialId : undefined,
+        partTab: activeTab === 'materials' ? materialsPartTab : undefined,
+        traitId:
+          activeTab === 'traits' && toolsSubTab === 'traits' && selectedTraitId
+            ? selectedTraitId
+            : undefined,
+        subTab: activeTab === 'traits' ? toolsSubTab : undefined,
+        buildEncoded: activeTab === 'forge' ? encodeBuildForUrl(build) : undefined,
+        compareEncoded:
+          activeTab === 'forge' && compareBuild ? encodeBuildForUrl(compareBuild) : undefined,
+      },
+      push
+    );
   }, [
     activeTab,
     presetId,
     learnSection,
     selectedMaterialId,
+    materialsPartTab,
     selectedTraitId,
+    toolsSubTab,
     build,
     compareBuild,
   ]);
@@ -220,7 +308,7 @@ export function App() {
 
   const handleSaveAlloy = useCallback((recipe: CustomAlloyRecipe) => {
     setSavedAlloys((prev) => [recipe, ...prev]);
-    setToast({ message: `Saved alloy “${recipe.name}” to catalog` });
+    setToast({ message: `Saved alloy “${recipe.name}”` });
   }, []);
 
   const handleDeleteAlloy = useCallback(
@@ -251,7 +339,7 @@ export function App() {
       if (!target) return;
       setCustomMaterials((prev) => prev.filter((m) => m.id !== id));
       setToast({
-        message: `Deleted custom material “${target.name}”`,
+        message: `Removed custom material “${target.name}”`,
         undoLabel: 'Undo',
         onUndo: () => {
           setCustomMaterials((prev) => [target, ...prev]);
@@ -269,16 +357,27 @@ export function App() {
       const nextParts = { ...build.parts };
       nextParts[partType] = [{ materialId, grade: 'NONE', starcharged: 0 }];
       setBuild({ ...build, parts: nextParts });
+      shouldPushHistoryRef.current = true;
       setActiveTab('forge');
-      setToast({ message: `Slotted ${mat.name} into ${partType}` });
+      const slotName = PART_TYPE_LABELS[partType]?.short ?? partType;
+      setToast({ message: `Slotted ${mat.name} into ${slotName}` });
     },
     [build, materialMap]
   );
 
-  const handleCopyShareLink = useCallback(() => {
+  const handleCopyShareLink = useCallback(async (): Promise<boolean> => {
     const url = window.location.href;
-    navigator.clipboard?.writeText(url).catch(() => {});
-    setToast({ message: 'Build link copied to clipboard' });
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard unavailable');
+      }
+      await navigator.clipboard.writeText(url);
+      setToast({ message: 'Build link copied to clipboard' });
+      return true;
+    } catch {
+      setToast({ message: 'Copy the build URL directly from your browser address bar' });
+      return false;
+    }
   }, []);
 
   return (
@@ -289,15 +388,15 @@ export function App() {
 
       <TopBar
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={navigateTab}
         presetId={presetId}
         onPresetChange={(next) => {
           setPresetId(next);
           const p = PRESET_BY_ID.get(next);
-          if (p) setToast({ message: `Switched preset to ${p.name}` });
+          if (p) setToast({ message: `Switched pack to ${p.name}` });
         }}
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={handleToggleTheme}
         onOpenSearch={() => setPaletteOpen(true)}
       />
 
@@ -317,11 +416,13 @@ export function App() {
             presetId={presetId}
             onOpenAlloyWorkbench={() => setAlloyModalOpen(true)}
             onInspectTrait={(tid) => {
+              shouldPushHistoryRef.current = true;
               setSelectedTraitId(tid);
               setToolsSubTab('traits');
               setActiveTab('traits');
             }}
             onInspectMaterial={(mid) => {
+              shouldPushHistoryRef.current = true;
               setSelectedMaterialId(mid);
               setActiveTab('materials');
             }}
@@ -332,12 +433,14 @@ export function App() {
         {activeTab === 'learn' && (
           <LearnWorkspace
             initialSection={learnSection}
+            onSectionChange={setLearnSection}
             activePreset={activePreset}
             onJumpToForge={(gearId) => {
               if (gearId) setBuild(createDefaultBuild(gearId));
-              setActiveTab('forge');
+              navigateTab('forge');
             }}
             onJumpToTools={(sub) => {
+              shouldPushHistoryRef.current = true;
               if (sub) setToolsSubTab(sub);
               setActiveTab('traits');
             }}
@@ -349,10 +452,14 @@ export function App() {
             materials={materials}
             materialMap={materialMap}
             traitMap={traitMap}
+            activePresetName={activePreset.shortName}
+            partTab={materialsPartTab}
+            onPartTabChange={setMaterialsPartTab}
             selectedMaterialId={selectedMaterialId}
             onSelectMaterial={setSelectedMaterialId}
             onUseInForge={handleUseMaterialInForge}
             onInspectTrait={(tid) => {
+              shouldPushHistoryRef.current = true;
               setSelectedTraitId(tid);
               setToolsSubTab('traits');
               setActiveTab('traits');
@@ -366,13 +473,17 @@ export function App() {
         {activeTab === 'traits' && (
           <TraitsAndTools
             subTab={toolsSubTab}
-            onSubTabChange={setToolsSubTab}
+            onSubTabChange={(nextSub) => {
+              shouldPushHistoryRef.current = true;
+              setToolsSubTab(nextSub);
+            }}
             traits={allTraits}
             materials={materials}
             materialMap={materialMap}
             selectedTraitId={selectedTraitId}
             onSelectTrait={setSelectedTraitId}
             onInspectMaterial={(mid) => {
+              shouldPushHistoryRef.current = true;
               setSelectedMaterialId(mid);
               setActiveTab('materials');
             }}
@@ -407,26 +518,30 @@ export function App() {
         materials={materials}
         traits={allTraits}
         onSelectMaterial={(id) => {
+          shouldPushHistoryRef.current = true;
           setSelectedMaterialId(id);
           setActiveTab('materials');
         }}
         onSelectTrait={(id) => {
+          shouldPushHistoryRef.current = true;
           setSelectedTraitId(id);
           setToolsSubTab('traits');
           setActiveTab('traits');
         }}
         onSelectGearType={(gearTypeId) => {
+          shouldPushHistoryRef.current = true;
           setBuild(createDefaultBuild(gearTypeId));
           setActiveTab('forge');
         }}
         onNavigateLearn={(sec) => {
+          shouldPushHistoryRef.current = true;
           setLearnSection(sec);
           setActiveTab('learn');
         }}
         onSelectPreset={(p) => {
           setPresetId(p);
           const meta = PRESET_BY_ID.get(p);
-          if (meta) setToast({ message: `Switched preset to ${meta.name}` });
+          if (meta) setToast({ message: `Switched pack to ${meta.name}` });
         }}
         onOpenAlloyWorkbench={() => setAlloyModalOpen(true)}
       />
@@ -439,10 +554,25 @@ export function App() {
         savedAlloys={savedAlloys}
         onSaveAlloy={handleSaveAlloy}
         onDeleteAlloy={handleDeleteAlloy}
+        onUseAlloyInForge={(alloyId, slot) => {
+          setAlloyModalOpen(false);
+          handleUseMaterialInForge(alloyId, slot);
+        }}
       />
 
-      {/* Live region for status messages (WCAG 4.1.3) */}
-      <div role="status" aria-live="polite" aria-atomic="true">
+      {/* Top-layer status toast (renders above <dialog>::backdrop via Popover API) */}
+      <div
+        ref={toastPopoverRef}
+        popover="manual"
+        className="toast-popover"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        onMouseEnter={() => setToastPaused(true)}
+        onMouseLeave={() => setToastPaused(false)}
+        onFocus={() => setToastPaused(true)}
+        onBlur={() => setToastPaused(false)}
+      >
         {toast && (
           <div className="toast-bar">
             <span>{toast.message}</span>
@@ -450,7 +580,10 @@ export function App() {
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
-                onClick={toast.onUndo}
+                onClick={() => {
+                  setToastPaused(false);
+                  toast.onUndo?.();
+                }}
               >
                 {toast.undoLabel ?? 'Undo'}
               </button>

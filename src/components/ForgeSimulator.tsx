@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import {
   Bookmark,
   Check,
+  ChevronDown,
+  Crosshair,
   FlaskConical,
+  Gem,
   GitCompareArrows,
   Link2,
   Plus,
@@ -12,8 +15,6 @@ import {
   Sword,
   Trash2,
   Wrench,
-  Crosshair,
-  Gem,
 } from 'lucide-react';
 import type { ModpackPresetId } from '../data/presets';
 import {
@@ -31,6 +32,14 @@ import {
   REPAIR_KIT_TIERS,
   gearTypeMatches,
 } from '../engine/data';
+import {
+  formatFixed,
+  formatInt,
+  formatPercent,
+  formatSigned,
+  getMainPartLabel,
+  toRoman,
+} from '../engine/format';
 import type {
   GearBuild,
   GearCategory,
@@ -41,6 +50,7 @@ import type {
   StarlightTier,
   TraitDef,
 } from '../engine/types';
+import { GearEmblem } from './GearEmblem';
 
 interface ForgeSimulatorProps {
   build: GearBuild;
@@ -57,7 +67,7 @@ interface ForgeSimulatorProps {
   onOpenAlloyWorkbench: () => void;
   onInspectTrait: (traitId: string) => void;
   onInspectMaterial: (materialId: string) => void;
-  onCopyShareLink: () => void;
+  onCopyShareLink: () => Promise<boolean>;
 }
 
 const CATEGORIES: { id: GearCategory; label: string; icon: typeof Sword }[] = [
@@ -68,21 +78,7 @@ const CATEGORIES: { id: GearCategory; label: string; icon: typeof Sword }[] = [
   { id: 'curio', label: 'Curios', icon: Gem },
 ];
 
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-function toRoman(n: number): string {
-  return ROMAN[n] ?? String(n);
-}
-
-function fmtNum(v: number, digits = 2): string {
-  if (!Number.isFinite(v)) return '0';
-  if (Math.abs(v - Math.round(v)) < 1e-4) return Math.round(v).toLocaleString();
-  return v.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: digits,
-  });
-}
-
-function DeltaBadge({
+function DeltaText({
   current,
   baseline,
   digits = 2,
@@ -90,7 +86,7 @@ function DeltaBadge({
 }: {
   current: number;
   baseline: number | null;
-  digits?: number;
+  digits?: 0 | 1 | 2;
   suffix?: string;
 }) {
   if (baseline === null) return null;
@@ -99,11 +95,19 @@ function DeltaBadge({
   const pos = diff > 0;
   return (
     <span className={`stat-delta ${pos ? 'stat-delta-pos' : 'stat-delta-neg'}`}>
-      {pos ? '+' : '−'}
-      {fmtNum(Math.abs(diff), digits)}
-      {suffix}
+      {formatSigned(diff, digits, suffix)}
     </span>
   );
+}
+
+interface LeadStat {
+  label: string;
+  value: string;
+  unit?: string;
+  current: number;
+  baseline: number | null;
+  digits: 0 | 1 | 2;
+  suffix?: string;
 }
 
 export function ForgeSimulator({
@@ -128,7 +132,6 @@ export function ForgeSimulator({
   const gearType = GEAR_TYPE_BY_ID.get(build.gearTypeId) ?? GEAR_TYPES[0];
   const [activeCategory, setActiveCategory] = useState<GearCategory>(gearType.category);
 
-  // Keep category synced if gearType changes externally (e.g. Command Palette or URL)
   const displayedCategory =
     GEAR_TYPES.some((g) => g.id === build.gearTypeId && g.category === activeCategory)
       ? activeCategory
@@ -149,6 +152,11 @@ export function ForgeSimulator({
     [compareBuild, materialMap, extraTraitMap]
   );
 
+  const compareGearType = compareBuild ? GEAR_TYPE_BY_ID.get(compareBuild.gearTypeId) : null;
+  const compareTypeMismatch = Boolean(
+    compareGearType && compareGearType.category !== gearType.category
+  );
+
   // Materials eligible per partType
   const materialsForPart = useMemo(() => {
     const cache = new Map<PartTypeId, MaterialDef[]>();
@@ -164,7 +172,6 @@ export function ForgeSimulator({
           return true;
         })
         .sort((a, b) => {
-          // Put custom alloys & pack materials near top, then sort by name
           const rank = (s: MaterialDef['source']) =>
             s === 'alloy' ? 0 : s === 'custom' ? 1 : s === 'core' ? 2 : 3;
           const r = rank(a.source) - rank(b.source);
@@ -186,11 +193,12 @@ export function ForgeSimulator({
     });
   }, [gearType.id]);
 
-  // Quick starter builds contextual to active modpack preset
+  // Quick starter builds contextual to active pack (no emoji/star glyphs)
   const starterTemplates = useMemo(() => {
-    const base: { label: string; build: GearBuild }[] = [
+    const base: { id: string; label: string; build: GearBuild }[] = [
       {
-        label: 'Crimson Steel Katana (S · ★2)',
+        id: 'tpl-crimson-katana',
+        label: 'Crimson Steel Katana (S · SC II)',
         build: {
           id: 'tpl-crimson-katana',
           name: 'Crimson Steel Katana',
@@ -210,7 +218,8 @@ export function ForgeSimulator({
         },
       },
       {
-        label: 'Tyrian Paxel (MAX · ★3)',
+        id: 'tpl-tyrian-paxel',
+        label: 'Tyrian Paxel (MAX · SC III)',
         build: {
           id: 'tpl-tyrian-paxel',
           name: 'Tyrian Endgame Paxel',
@@ -231,7 +240,8 @@ export function ForgeSimulator({
         },
       },
       {
-        label: 'Tyrian Chestplate (MAX · ★3)',
+        id: 'tpl-tyrian-chest',
+        label: 'Tyrian Chestplate (MAX · SC III)',
         build: {
           id: 'tpl-tyrian-chest',
           name: 'Tyrian Bastion Chestplate',
@@ -251,7 +261,8 @@ export function ForgeSimulator({
 
     if (presetId === 'progtech') {
       base.unshift({
-        label: 'ProgTech Ignitium Katana (MAX · ★3)',
+        id: 'tpl-progtech-ignitium',
+        label: 'ProgTech Ignitium Katana (MAX · SC III)',
         build: {
           id: 'tpl-progtech-ignitium',
           name: 'ProgTech Ignitium Katana',
@@ -274,7 +285,8 @@ export function ForgeSimulator({
 
     if (presetId === 'atm10') {
       base.unshift({
-        label: 'ATM10 Unobtainium Katana (MAX)',
+        id: 'tpl-atm10-unob',
+        label: 'ATM10 Unobtainium Katana (MAX · SC III)',
         build: {
           id: 'tpl-atm10-unob',
           name: 'ATM10 Unobtainium Katana',
@@ -303,7 +315,6 @@ export function ForgeSimulator({
     if (!nextGt) return;
     setActiveCategory(nextGt.category);
     const nextDefault = createDefaultBuild(nextId, `${nextGt.name} Build`);
-    // Preserve current main/rod material if compatible
     const curMain = build.parts.main?.[0];
     if (curMain && materialMap.get(curMain.materialId)?.parts.main) {
       nextDefault.parts.main = [curMain];
@@ -366,10 +377,12 @@ export function ForgeSimulator({
     onChangeBuild({ ...build, parts: nextParts });
   };
 
-  const handleCopyLink = () => {
-    onCopyShareLink();
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+  const handleCopyLink = async () => {
+    const ok = await onCopyShareLink();
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }
   };
 
   const activePartSlots: PartTypeId[] = [
@@ -407,178 +420,367 @@ export function ForgeSimulator({
   const activeTraits = result.traits.filter((t) => t.active);
   const inactiveTraits = result.traits.filter((t) => !t.active);
 
+  // Lead stat strip tailored to the active gear category (screen's answer figures)
+  const leadStats: LeadStat[] = useMemo(() => {
+    if (gearType.category === 'tool') {
+      return [
+        {
+          label: 'Harvest speed',
+          value: formatFixed(result.displayHarvestSpeed, 1),
+          current: result.displayHarvestSpeed,
+          baseline: compareResult?.displayHarvestSpeed ?? null,
+          digits: 1,
+        },
+        {
+          label: 'Durability',
+          value: formatInt(result.displayDurability),
+          current: result.displayDurability,
+          baseline: compareResult?.displayDurability ?? null,
+          digits: 0,
+        },
+        {
+          label: 'Attack damage',
+          value: formatFixed(result.displayAttackDamage, 1),
+          current: result.displayAttackDamage,
+          baseline: compareResult?.displayAttackDamage ?? null,
+          digits: 1,
+        },
+      ];
+    }
+    if (gearType.category === 'melee') {
+      return [
+        {
+          label: 'Sustained DPS',
+          value: formatFixed(result.displayDps, 1),
+          current: result.displayDps,
+          baseline: compareResult?.displayDps ?? null,
+          digits: 1,
+        },
+        {
+          label: 'Attack damage',
+          value: formatFixed(result.displayAttackDamage, 1),
+          current: result.displayAttackDamage,
+          baseline: compareResult?.displayAttackDamage ?? null,
+          digits: 1,
+        },
+        {
+          label: 'Durability',
+          value: formatInt(result.displayDurability),
+          current: result.displayDurability,
+          baseline: compareResult?.displayDurability ?? null,
+          digits: 0,
+        },
+      ];
+    }
+    if (gearType.category === 'ranged') {
+      return [
+        {
+          label: 'Ranged damage',
+          value: formatFixed(result.displayRangedDamage, 2),
+          unit: '×',
+          current: result.displayRangedDamage,
+          baseline: compareResult?.displayRangedDamage ?? null,
+          digits: 2,
+          suffix: '×',
+        },
+        {
+          label: 'Draw speed',
+          value: formatFixed(result.displayDrawSpeed, 2),
+          unit: '×',
+          current: result.displayDrawSpeed,
+          baseline: compareResult?.displayDrawSpeed ?? null,
+          digits: 2,
+          suffix: '×',
+        },
+        {
+          label: 'Durability',
+          value: formatInt(result.displayDurability),
+          current: result.displayDurability,
+          baseline: compareResult?.displayDurability ?? null,
+          digits: 0,
+        },
+      ];
+    }
+    if (gearType.category === 'armor' && gearType.id !== 'shield') {
+      return [
+        {
+          label: 'Armor',
+          value: formatFixed(result.displayArmor, 1),
+          current: result.displayArmor,
+          baseline: compareResult?.displayArmor ?? null,
+          digits: 1,
+        },
+        {
+          label: 'Toughness',
+          value: formatFixed(result.displayArmorToughness, 1),
+          current: result.displayArmorToughness,
+          baseline: compareResult?.displayArmorToughness ?? null,
+          digits: 1,
+        },
+        {
+          label: 'Durability',
+          value: formatInt(result.displayDurability),
+          current: result.displayDurability,
+          baseline: compareResult?.displayDurability ?? null,
+          digits: 0,
+        },
+      ];
+    }
+    if (gearType.id === 'shield') {
+      return [
+        {
+          label: 'Durability',
+          value: formatInt(result.displayDurability),
+          current: result.displayDurability,
+          baseline: compareResult?.displayDurability ?? null,
+          digits: 0,
+        },
+        {
+          label: 'Enchantability',
+          value: formatInt(result.displayEnchantmentValue),
+          current: result.displayEnchantmentValue,
+          baseline: compareResult?.displayEnchantmentValue ?? null,
+          digits: 0,
+        },
+        {
+          label: 'Repair eff.',
+          value: formatPercent(result.displayRepairEfficiency, 0),
+          current: result.displayRepairEfficiency * 100,
+          baseline: compareResult ? compareResult.displayRepairEfficiency * 100 : null,
+          digits: 0,
+          suffix: '%',
+        },
+      ];
+    }
+    return [
+      {
+        label: 'Active traits',
+        value: formatInt(activeTraits.length),
+        current: activeTraits.length,
+        baseline: compareResult
+          ? compareResult.traits.filter((t) => t.active).length
+          : null,
+        digits: 0,
+      },
+      {
+        label: 'Rarity',
+        value: formatInt(result.displayRarity),
+        current: result.displayRarity,
+        baseline: compareResult?.displayRarity ?? null,
+        digits: 0,
+      },
+      {
+        label: 'Part slots',
+        value: formatInt(activePartSlots.length),
+        current: activePartSlots.length,
+        baseline: null,
+        digits: 0,
+      },
+    ];
+  }, [gearType.category, gearType.id, result, compareResult, activeTraits.length, activePartSlots.length]);
+
+  const scrollToReadout = () => {
+    document.getElementById('forge-readout')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <section aria-labelledby="forge-heading">
+    <section aria-labelledby="forge-heading" className="forge-workspace-has-dock">
       <div className="workspace-header">
         <div className="workspace-title-block">
           <h1 id="forge-heading">Forge Simulator</h1>
           <p className="workspace-subtitle">
-            Simulate Silent Gear 1.21.1 tools, weapons, armor, and curios with exact material
-            grading, Starlight charging, alloys, upgrades, and trait condition checks.
+            {gearType.name} workbench: {gearType.description}
           </p>
         </div>
 
         <div className="workspace-controls">
           <button type="button" className="btn" onClick={onOpenAlloyWorkbench}>
             <FlaskConical size={15} aria-hidden="true" />
-            Alloy Workbench
+            Alloy workbench
           </button>
 
           <button
             type="button"
-            className={`btn ${compareBuild ? 'btn-primary' : ''}`}
+            className={`btn ${compareBuild ? 'btn-toggled' : ''}`}
+            aria-pressed={Boolean(compareBuild)}
             onClick={() =>
               compareBuild ? onSetCompareBuild(null) : onSetCompareBuild(structuredClone(build))
             }
           >
             <GitCompareArrows size={15} aria-hidden="true" />
-            {compareBuild ? 'Clear Compare' : 'Compare vs Current'}
-          </button>
-
-          <button type="button" className="btn" onClick={() => onSaveBuild(build)}>
-            <Bookmark size={15} aria-hidden="true" />
-            Save Build
+            {compareBuild ? 'Stop compare' : 'Compare'}
           </button>
 
           <button type="button" className="btn" onClick={handleCopyLink}>
-            {copied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
-            {copied ? 'Link Copied' : 'Share Link'}
+            {copied ? (
+              <Check size={15} aria-hidden="true" />
+            ) : (
+              <Link2 size={15} aria-hidden="true" />
+            )}
+            {copied ? 'Link copied' : 'Share link'}
+          </button>
+
+          <button type="button" className="btn btn-primary" onClick={() => onSaveBuild(build)}>
+            <Bookmark size={15} aria-hidden="true" />
+            Save build
           </button>
         </div>
       </div>
 
-      {/* Gear Type Selector Bar */}
-      <div className="forge-gear-bar">
-        <div className="segmented" role="group" aria-label="Gear categories">
-          {CATEGORIES.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className="segmented-item"
-              aria-pressed={displayedCategory === id}
-              onClick={() => {
-                setActiveCategory(id);
-                const first = GEAR_TYPES.find((g) => g.category === id);
-                if (first && first.id !== build.gearTypeId) {
-                  selectGearType(first.id);
-                }
-              }}
-            >
-              <Icon size={14} aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          ))}
+      {/* Gear Type Selector Strip (Desktop pills / Mobile compact selects) */}
+      <div className="forge-selector-strip">
+        <div className="forge-gear-bar desktop-gear-picker">
+          <div className="segmented" role="group" aria-label="Gear categories">
+            {CATEGORIES.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className="segmented-item"
+                aria-pressed={displayedCategory === id}
+                onClick={() => {
+                  setActiveCategory(id);
+                  const first = GEAR_TYPES.find((g) => g.category === id);
+                  if (first && first.id !== build.gearTypeId) {
+                    selectGearType(first.id);
+                  }
+                }}
+              >
+                <Icon size={14} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="gear-pill-row" role="group" aria-label="Gear types">
+            {gearTypesInCategory.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className="gear-pill"
+                aria-pressed={build.gearTypeId === g.id}
+                onClick={() => selectGearType(g.id)}
+              >
+                {g.name}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="gear-pill-row" role="group" aria-label="Gear types">
-          {gearTypesInCategory.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              className="gear-pill"
-              aria-pressed={build.gearTypeId === g.id}
-              onClick={() => selectGearType(g.id)}
-            >
-              {g.name}
-            </button>
-          ))}
+        <div className="forge-mobile-picker">
+          <select
+            className="field-select"
+            aria-label="Gear category"
+            value={displayedCategory}
+            onChange={(e) => {
+              const nextCat = e.target.value as GearCategory;
+              setActiveCategory(nextCat);
+              const first = GEAR_TYPES.find((g) => g.category === nextCat);
+              if (first) selectGearType(first.id);
+            }}
+          >
+            {CATEGORIES.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="field-select"
+            aria-label="Gear type"
+            value={build.gearTypeId}
+            onChange={(e) => selectGearType(e.target.value)}
+          >
+            {gearTypesInCategory.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {/* Starter Templates Row */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 8,
-          marginBottom: 'var(--space-5)',
-        }}
-      >
-        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)', fontWeight: 500 }}>
-          Quick load:
-        </span>
-        {starterTemplates.map((tpl) => (
+      {/* Unified Compact Utility Bar: Preset Builds + Batch Grade/Starlight + Reset */}
+      <div className="forge-utility-bar">
+        <div className="row-wrap">
+          <label htmlFor="starter-template-select" className="meta-text">
+            Example build
+          </label>
+          <select
+            id="starter-template-select"
+            className="field-select"
+            style={{ width: 'auto', minHeight: 32, maxWidth: 250 }}
+            value=""
+            onChange={(e) => {
+              const found = starterTemplates.find((t) => t.id === e.target.value);
+              if (found) onChangeBuild(structuredClone(found.build));
+            }}
+          >
+            <option value="">Load example…</option>
+            {starterTemplates.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="row-wrap">
+          <span className="meta-text">Set all slots</span>
           <button
-            key={tpl.label}
+            type="button"
+            className="btn btn-sm"
+            onClick={() => applyEnhancementToAll('NONE', 0)}
+          >
+            Base
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => applyEnhancementToAll('S', 1)}
+          >
+            Grade S · SC I
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => applyEnhancementToAll('MAX', 3)}
+          >
+            MAX · SC III
+          </button>
+          <button
             type="button"
             className="btn btn-sm btn-ghost"
-            style={{ border: '1px solid var(--border-subtle)' }}
-            onClick={() => onChangeBuild(structuredClone(tpl.build))}
+            onClick={() => onChangeBuild(createDefaultBuild(build.gearTypeId))}
+            title="Reset parts to default"
           >
-            {tpl.label}
+            <RotateCcw size={14} aria-hidden="true" /> Reset
           </button>
-        ))}
-        <button
-          type="button"
-          className="btn btn-sm btn-ghost"
-          onClick={() => onChangeBuild(createDefaultBuild(build.gearTypeId))}
-          title="Reset parts to default"
-        >
-          <RotateCcw size={13} aria-hidden="true" /> Reset
-        </button>
+        </div>
       </div>
 
       {/* Main 2-column Workbench + Live Readout */}
       <div className="forge-grid">
-        {/* LEFT: Part Slots & Upgrades */}
+        {/* LEFT: Flattened Part Slots & Upgrades */}
         <div className="slot-list">
-          {/* Batch Grade / Starlight convenience strip */}
-          <div
-            className="well"
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-            }}
-          >
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
-              <strong>{gearType.name}</strong> — {gearType.description}
-            </span>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-                Quick set all:
-              </span>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => applyEnhancementToAll('NONE', 0)}
-              >
-                Base
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => applyEnhancementToAll('S', 1)}
-              >
-                S · ★1
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => applyEnhancementToAll('MAX', 3)}
-              >
-                MAX · ★3
-              </button>
-            </div>
-          </div>
-
           {activePartSlots.map((pt) => {
             const isRequired = gearType.requiredParts.includes(pt);
             const entries = build.parts[pt] ?? [];
             const pool = materialsForPart.get(pt) ?? [];
             const meta = PART_TYPE_LABELS[pt];
             const maxSlots = pt === 'main' ? Math.max(4, gearType.mainMaterialCount) : 4;
+            const slotHeading =
+              pt === 'main'
+                ? getMainPartLabel(gearType.id, gearType.category, gearType.name)
+                : (meta?.label ?? pt);
 
             return (
               <div key={pt} className="slot-section">
                 <div className="slot-header">
                   <div>
                     <div className="slot-title-row">
-                      <h2 style={{ fontSize: 'var(--text-base)' }}>{meta?.label ?? pt}</h2>
-                      <span className={`chip ${isRequired ? 'chip-accent' : ''}`}>
+                      <h2 className="slot-title">{slotHeading}</h2>
+                      <span className={`chip ${isRequired ? 'chip-neutral-strong' : ''}`}>
                         {isRequired ? 'Required' : 'Optional'}
                       </span>
                       {pt === 'main' && (
@@ -590,14 +792,14 @@ export function ForgeSimulator({
                     <p className="slot-desc">{meta?.description}</p>
                   </div>
 
-                  <div style={{ display: 'inline-flex', gap: 6 }}>
+                  <div className="row-wrap">
                     {entries.length < maxSlots && (
                       <button
                         type="button"
                         className="btn btn-sm"
                         onClick={() => addMaterialToSlot(pt)}
                       >
-                        <Plus size={13} aria-hidden="true" /> Mix material
+                        <Plus size={14} aria-hidden="true" /> Mix material
                       </button>
                     )}
                     {!isRequired && (
@@ -620,17 +822,18 @@ export function ForgeSimulator({
                         <div className="mat-select-wrap">
                           <button
                             type="button"
-                            className="swatch"
-                            style={{
-                              backgroundColor: mat?.color ?? '#94A3B8',
-                              border: 0,
-                              padding: 0,
-                              cursor: 'pointer',
-                            }}
-                            title={mat ? `Inspect ${mat.name} in Materials Codex` : undefined}
-                            aria-label={mat ? `Inspect ${mat.name}` : 'Material swatch'}
+                            className="swatch-btn"
+                            title={mat ? `Inspect ${mat.name} in Materials` : undefined}
+                            aria-label={mat ? `Inspect ${mat.name}` : 'Inspect material'}
                             onClick={() => mat && onInspectMaterial(mat.id)}
-                          />
+                          >
+                            <span
+                              className="swatch"
+                              style={{
+                                backgroundColor: mat?.color ?? 'var(--swatch-fallback)',
+                              }}
+                            />
+                          </button>
                           <select
                             className="field-select"
                             aria-label={`${meta?.short ?? pt} material ${idx + 1}`}
@@ -644,9 +847,9 @@ export function ForgeSimulator({
                             {pool.map((m) => (
                               <option key={m.id} value={m.id}>
                                 {m.source === 'alloy'
-                                  ? `★ ${m.name} (Alloy)`
+                                  ? `[Alloy] ${m.name}`
                                   : m.source === 'custom'
-                                    ? `◆ ${m.name}`
+                                    ? `[Pack] ${m.name}`
                                     : m.name}
                               </option>
                             ))}
@@ -668,55 +871,58 @@ export function ForgeSimulator({
                         >
                           {GRADES.map((g) => (
                             <option key={g} value={g}>
-                              {g === 'NONE' ? 'No Grade' : `${g} (+${GRADE_BONUS_PERCENT[g]}%)`}
+                              {g === 'NONE' ? 'No grade' : `${g} (+${GRADE_BONUS_PERCENT[g]}%)`}
                             </option>
                           ))}
                         </select>
 
-                        <div
-                          className="starlight-group"
-                          role="group"
-                          aria-label={`${meta?.short ?? pt} material ${idx + 1} starlight tier`}
-                        >
-                          {([0, 1, 2, 3] as StarlightTier[]).map((tier) => (
+                        <div className="material-entry-controls">
+                          <div
+                            className="starlight-group"
+                            role="group"
+                            aria-label={`${meta?.short ?? pt} material ${idx + 1} starlight tier`}
+                          >
+                            {([0, 1, 2, 3] as StarlightTier[]).map((tier) => (
+                              <button
+                                key={tier}
+                                type="button"
+                                className="starlight-btn"
+                                data-tier={tier}
+                                aria-pressed={entry.starcharged === tier}
+                                onClick={() => {
+                                  const next = [...entries];
+                                  next[idx] = { ...entry, starcharged: tier };
+                                  updateSlotEntries(pt, next);
+                                }}
+                                title={
+                                  tier === 0
+                                    ? 'Uncharged'
+                                    : `Starcharged ${toRoman(tier)}`
+                                }
+                              >
+                                {tier === 0 ? '0' : toRoman(tier)}
+                              </button>
+                            ))}
+                          </div>
+
+                          {entries.length > 1 || !isRequired ? (
                             <button
-                              key={tier}
                               type="button"
-                              className="starlight-btn"
-                              aria-pressed={entry.starcharged === tier}
-                              onClick={() => {
-                                const next = [...entries];
-                                next[idx] = { ...entry, starcharged: tier };
-                                updateSlotEntries(pt, next);
-                              }}
-                              title={
-                                tier === 0
-                                  ? 'Uncharged'
-                                  : `Starcharged ${toRoman(tier)}`
+                              className="btn btn-ghost btn-icon btn-sm"
+                              aria-label={`Remove ${meta?.short ?? pt} material ${idx + 1}`}
+                              onClick={() =>
+                                updateSlotEntries(
+                                  pt,
+                                  entries.filter((_, i) => i !== idx)
+                                )
                               }
                             >
-                              {tier === 0 ? '0' : `★${tier}`}
+                              <Trash2 size={14} aria-hidden="true" />
                             </button>
-                          ))}
+                          ) : (
+                            <span style={{ width: 32, flexShrink: 0 }} aria-hidden="true" />
+                          )}
                         </div>
-
-                        {entries.length > 1 || !isRequired ? (
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-icon btn-sm"
-                            aria-label={`Remove ${meta?.short ?? pt} material ${idx + 1}`}
-                            onClick={() =>
-                              updateSlotEntries(
-                                pt,
-                                entries.filter((_, i) => i !== idx)
-                              )
-                            }
-                          >
-                            <Trash2 size={14} aria-hidden="true" />
-                          </button>
-                        ) : (
-                          <span style={{ width: 30 }} aria-hidden="true" />
-                        )}
                       </div>
                     );
                   })}
@@ -727,18 +933,11 @@ export function ForgeSimulator({
 
           {/* Add Optional Parts */}
           {unaddedOptionalSlots.length > 0 && (
-            <div className="slot-section">
-              <div
-                style={{
-                  fontSize: 'var(--text-xs)',
-                  fontWeight: 600,
-                  color: 'var(--ink-secondary)',
-                  marginBottom: 8,
-                }}
-              >
+            <div className="slot-section stack-sm">
+              <div className="meta-text" style={{ fontWeight: 600 }}>
                 Add optional upgrade parts
               </div>
-              <div className="optional-bar" style={{ paddingTop: 0 }}>
+              <div className="optional-bar">
                 {unaddedOptionalSlots.map((pt) => (
                   <button
                     key={pt}
@@ -746,7 +945,7 @@ export function ForgeSimulator({
                     className="btn btn-sm"
                     onClick={() => addMaterialToSlot(pt)}
                   >
-                    <Plus size={13} aria-hidden="true" />
+                    <Plus size={14} aria-hidden="true" />
                     {PART_TYPE_LABELS[pt]?.short ?? pt}
                   </button>
                 ))}
@@ -756,18 +955,11 @@ export function ForgeSimulator({
 
           {/* Misc Upgrades */}
           {validUpgrades.length > 0 && (
-            <div className="slot-section">
-              <div
-                style={{
-                  fontSize: 'var(--text-xs)',
-                  fontWeight: 600,
-                  color: 'var(--ink-secondary)',
-                  marginBottom: 8,
-                }}
-              >
-                Misc Upgrades ({gearType.name})
+            <div className="slot-section stack-sm">
+              <div className="meta-text" style={{ fontWeight: 600 }}>
+                Misc upgrades ({gearType.name})
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+              <div className="row-wrap" style={{ gap: 'var(--space-4)' }}>
                 {validUpgrades.map((u) => (
                   <label key={u.id} className="check-row">
                     <input
@@ -784,23 +976,13 @@ export function ForgeSimulator({
 
           {/* Wear / Damage Ratio Simulator when damage-scaling traits are active */}
           {hasDamageScalingTrait && (
-            <div className="slot-section">
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: 6,
-                }}
-              >
-                <label
-                  htmlFor="damage-ratio-slider"
-                  style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}
-                >
-                  Simulated Tool Wear (scales Accelerate / Brittle / Mighty)
+            <div className="slot-section stack-sm">
+              <div className="row-between">
+                <label htmlFor="damage-ratio-slider" className="field-label" style={{ marginBottom: 0 }}>
+                  Simulated tool wear (scales Accelerate, Brittle, Mighty)
                 </label>
-                <span className="num" style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                  {Math.round((build.damageRatio ?? 0) * 100)}% damaged
+                <span className="num" style={{ fontWeight: 600 }}>
+                  {formatInt((build.damageRatio ?? 0) * 100)}% damaged
                 </span>
               </div>
               <input
@@ -819,19 +1001,19 @@ export function ForgeSimulator({
         </div>
 
         {/* RIGHT: Sticky Live Gear Readout */}
-        <aside className="forge-sticky" aria-label="Calculated gear statistics">
+        <aside id="forge-readout" className="forge-sticky" aria-label="Calculated gear statistics">
           <div className="panel">
             <div className="readout-head">
-              <div
-                className="gear-emblem"
-                style={{
-                  background: `linear-gradient(135deg, ${result.primaryColor} 50%, ${result.accentColor} 50%)`,
-                }}
-                aria-hidden="true"
+              <GearEmblem
+                gearTypeId={gearType.id}
+                category={gearType.category}
+                build={build}
+                materialMap={materialMap}
               />
               <div className="readout-title-wrap">
                 <input
                   type="text"
+                  enterKeyHint="done"
                   className="readout-name-input"
                   aria-label="Build name"
                   value={build.name}
@@ -841,147 +1023,108 @@ export function ForgeSimulator({
                   <span>{gearType.name}</span>
                   {result.harvestTier && (
                     <span className="chip chip-info num">
-                      Tier {result.harvestTier.levelHint} · {result.harvestTier.name.replace(/_/g, ' ')}
+                      Tier {result.harvestTier.levelHint} ·{' '}
+                      {result.harvestTier.name.replace(/_/g, ' ')}
                     </span>
                   )}
-                  <span className="chip num">Rarity {result.displayRarity}</span>
+                  <span className="chip num">Rarity {formatInt(result.displayRarity)}</span>
                 </div>
               </div>
             </div>
 
             {compareResult && (
-              <div
-                className="well"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  marginBottom: 'var(--space-4)',
-                  fontSize: 'var(--text-xs)',
-                }}
-              >
-                <span>
-                  Comparing against baseline: <strong>{compareBuild?.name}</strong>
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-ghost"
-                  onClick={() => onSetCompareBuild(structuredClone(build))}
-                >
-                  Update baseline
-                </button>
+              <div className="well stack-xs" style={{ marginBottom: 'var(--space-4)' }}>
+                <div className="row-between">
+                  <span className="meta-text">
+                    Baseline: <strong style={{ color: 'var(--ink-primary)' }}>{compareBuild?.name}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => onSetCompareBuild(structuredClone(build))}
+                  >
+                    Update baseline
+                  </button>
+                </div>
+                {compareTypeMismatch && compareGearType && (
+                  <span className="chip chip-warning" style={{ alignSelf: 'flex-start' }}>
+                    Comparing {gearType.name} against {compareGearType.name}
+                  </span>
+                )}
               </div>
             )}
 
-            {/* Tailored Stat Readout */}
-            <div className="stat-rows">
-              {gearType.category !== 'curio' && (
-                <div className="stat-row">
-                  <span className="stat-label">Durability</span>
-                  <span className="stat-value-group">
-                    <DeltaBadge
-                      current={result.displayDurability}
-                      baseline={compareResult?.displayDurability ?? null}
-                      digits={0}
-                    />
-                    <span className="stat-value stat-value-primary">
-                      {fmtNum(result.displayDurability, 0)}
-                    </span>
+            {/* Lead Stat Strip (screen's answer figures) */}
+            <div className="lead-stat-strip">
+              {leadStats.map((item) => (
+                <div key={item.label} className="lead-stat-cell">
+                  <span className="lead-stat-label">{item.label}</span>
+                  <span className="lead-stat-val">
+                    {item.value}
+                    {item.unit && <span className="lead-stat-unit">{item.unit}</span>}
                   </span>
+                  <DeltaText
+                    current={item.current}
+                    baseline={item.baseline}
+                    digits={item.digits}
+                    suffix={item.suffix}
+                  />
                 </div>
-              )}
+              ))}
+            </div>
 
+            {/* Secondary Stat Ledger */}
+            <div className="stat-rows">
               {(gearType.category === 'melee' || gearType.category === 'tool') && (
                 <>
                   <div className="stat-row">
-                    <span className="stat-label">Attack Damage</span>
+                    <span className="stat-label">Attack speed</span>
                     <span className="stat-value-group">
-                      <DeltaBadge
-                        current={result.displayAttackDamage}
-                        baseline={compareResult?.displayAttackDamage ?? null}
+                      <DeltaText
+                        current={result.displayAttackSpeed}
+                        baseline={compareResult?.displayAttackSpeed ?? null}
+                        digits={2}
                       />
-                      <span className="stat-value stat-value-primary">
-                        {fmtNum(result.displayAttackDamage, 2)}
+                      <span className="stat-value">
+                        {formatFixed(result.displayAttackSpeed, 2)}/s
                       </span>
                     </span>
                   </div>
-                  <div className="stat-row">
-                    <span className="stat-label">Attack Speed</span>
-                    <span className="stat-value-group">
-                      <DeltaBadge
-                        current={result.displayAttackSpeed}
-                        baseline={compareResult?.displayAttackSpeed ?? null}
-                      />
-                      <span className="stat-value">{fmtNum(result.displayAttackSpeed, 2)}/s</span>
-                    </span>
-                  </div>
-                  <div className="stat-row">
-                    <span className="stat-label">Sustained DPS</span>
-                    <span className="stat-value-group">
-                      <DeltaBadge
-                        current={result.displayDps}
-                        baseline={compareResult?.displayDps ?? null}
-                      />
-                      <span className="stat-value">{fmtNum(result.displayDps, 2)}</span>
-                    </span>
-                  </div>
+                  {gearType.category === 'tool' && (
+                    <div className="stat-row">
+                      <span className="stat-label">Sustained DPS</span>
+                      <span className="stat-value-group">
+                        <DeltaText
+                          current={result.displayDps}
+                          baseline={compareResult?.displayDps ?? null}
+                          digits={2}
+                        />
+                        <span className="stat-value">{formatFixed(result.displayDps, 2)}</span>
+                      </span>
+                    </div>
+                  )}
                 </>
-              )}
-
-              {gearType.category === 'tool' && (
-                <div className="stat-row">
-                  <span className="stat-label">Harvest Speed</span>
-                  <span className="stat-value-group">
-                    <DeltaBadge
-                      current={result.displayHarvestSpeed}
-                      baseline={compareResult?.displayHarvestSpeed ?? null}
-                    />
-                    <span className="stat-value stat-value-primary">
-                      {fmtNum(result.displayHarvestSpeed, 2)}
-                    </span>
-                  </span>
-                </div>
               )}
 
               {gearType.category === 'ranged' && (
                 <>
                   <div className="stat-row">
-                    <span className="stat-label">Ranged Damage</span>
+                    <span className="stat-label">Projectile speed</span>
                     <span className="stat-value-group">
-                      <DeltaBadge
-                        current={result.displayRangedDamage}
-                        baseline={compareResult?.displayRangedDamage ?? null}
-                      />
-                      <span className="stat-value stat-value-primary">
-                        {fmtNum(result.displayRangedDamage, 2)}×
-                      </span>
-                    </span>
-                  </div>
-                  <div className="stat-row">
-                    <span className="stat-label">Draw Speed</span>
-                    <span className="stat-value-group">
-                      <DeltaBadge
-                        current={result.displayDrawSpeed}
-                        baseline={compareResult?.displayDrawSpeed ?? null}
-                      />
-                      <span className="stat-value">{fmtNum(result.displayDrawSpeed, 2)}×</span>
-                    </span>
-                  </div>
-                  <div className="stat-row">
-                    <span className="stat-label">Projectile Speed</span>
-                    <span className="stat-value-group">
-                      <DeltaBadge
+                      <DeltaText
                         current={result.displayProjectileSpeed}
                         baseline={compareResult?.displayProjectileSpeed ?? null}
+                        digits={2}
                       />
-                      <span className="stat-value">{fmtNum(result.displayProjectileSpeed, 2)}×</span>
+                      <span className="stat-value">
+                        {formatFixed(result.displayProjectileSpeed, 2)}×
+                      </span>
                     </span>
                   </div>
                   <div className="stat-row">
                     <span className="stat-label">Accuracy</span>
                     <span className="stat-value-group">
-                      <DeltaBadge
+                      <DeltaText
                         current={result.displayProjectileAccuracy * 100}
                         baseline={
                           compareResult ? compareResult.displayProjectileAccuracy * 100 : null
@@ -990,7 +1133,7 @@ export function ForgeSimulator({
                         suffix="%"
                       />
                       <span className="stat-value">
-                        {Math.round(result.displayProjectileAccuracy * 100)}%
+                        {formatPercent(result.displayProjectileAccuracy, 0)}
                       </span>
                     </span>
                   </div>
@@ -1000,70 +1143,52 @@ export function ForgeSimulator({
               {gearType.category === 'armor' && gearType.id !== 'shield' && (
                 <>
                   <div className="stat-row">
-                    <span className="stat-label">Armor Points</span>
+                    <span className="stat-label">Knockback resistance</span>
                     <span className="stat-value-group">
-                      <DeltaBadge
-                        current={result.displayArmor}
-                        baseline={compareResult?.displayArmor ?? null}
-                      />
-                      <span className="stat-value stat-value-primary">
-                        {fmtNum(result.displayArmor, 2)}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="stat-row">
-                    <span className="stat-label">Armor Toughness</span>
-                    <span className="stat-value-group">
-                      <DeltaBadge
-                        current={result.displayArmorToughness}
-                        baseline={compareResult?.displayArmorToughness ?? null}
-                      />
-                      <span className="stat-value">{fmtNum(result.displayArmorToughness, 2)}</span>
-                    </span>
-                  </div>
-                  <div className="stat-row">
-                    <span className="stat-label">Knockback Resistance</span>
-                    <span className="stat-value-group">
-                      <DeltaBadge
+                      <DeltaText
                         current={result.displayKnockbackResistance}
                         baseline={compareResult?.displayKnockbackResistance ?? null}
+                        digits={2}
                       />
                       <span className="stat-value">
-                        {fmtNum(result.displayKnockbackResistance, 2)}
+                        {formatFixed(result.displayKnockbackResistance, 2)}
                       </span>
                     </span>
                   </div>
                   <div className="stat-row">
-                    <span className="stat-label">Magic Armor</span>
+                    <span className="stat-label">Magic armor</span>
                     <span className="stat-value-group">
-                      <DeltaBadge
+                      <DeltaText
                         current={result.displayMagicArmor}
                         baseline={compareResult?.displayMagicArmor ?? null}
+                        digits={1}
                       />
-                      <span className="stat-value">{fmtNum(result.displayMagicArmor, 1)}</span>
+                      <span className="stat-value">
+                        {formatFixed(result.displayMagicArmor, 1)}
+                      </span>
                     </span>
                   </div>
                 </>
               )}
 
-              {gearType.category !== 'curio' && (
+              {gearType.category !== 'curio' && gearType.id !== 'shield' && (
                 <>
                   <div className="stat-row">
                     <span className="stat-label">Enchantability</span>
                     <span className="stat-value-group">
-                      <DeltaBadge
+                      <DeltaText
                         current={result.displayEnchantmentValue}
                         baseline={compareResult?.displayEnchantmentValue ?? null}
                         digits={0}
                       />
-                      <span className="stat-value">{result.displayEnchantmentValue}</span>
+                      <span className="stat-value">{formatInt(result.displayEnchantmentValue)}</span>
                     </span>
                   </div>
                   <div className="stat-row">
-                    <span className="stat-label">Repair Efficiency</span>
+                    <span className="stat-label">Repair efficiency</span>
                     <span className="stat-value-group">
                       <span className="stat-value">
-                        {Math.round(result.displayRepairEfficiency * 100)}%
+                        {formatPercent(result.displayRepairEfficiency, 0)}
                       </span>
                     </span>
                   </div>
@@ -1072,20 +1197,18 @@ export function ForgeSimulator({
 
               {Math.abs(result.displayAttackReach) > 0.01 && (
                 <div className="stat-row">
-                  <span className="stat-label">Attack Reach</span>
+                  <span className="stat-label">Attack reach</span>
                   <span className="stat-value">
-                    {result.displayAttackReach > 0 ? '+' : ''}
-                    {fmtNum(result.displayAttackReach, 2)} blk
+                    {formatSigned(result.displayAttackReach, 2, ' blk')}
                   </span>
                 </div>
               )}
 
               {Math.abs(result.displayBlockReach) > 0.01 && (
                 <div className="stat-row">
-                  <span className="stat-label">Block Reach</span>
+                  <span className="stat-label">Block reach</span>
                   <span className="stat-value">
-                    {result.displayBlockReach > 0 ? '+' : ''}
-                    {fmtNum(result.displayBlockReach, 2)} blk
+                    {formatSigned(result.displayBlockReach, 2, ' blk')}
                   </span>
                 </div>
               )}
@@ -1093,22 +1216,20 @@ export function ForgeSimulator({
 
             {repairPreview && primaryMat && (
               <div
-                className="well"
+                className="meta-text"
                 style={{
-                  marginTop: 'var(--space-4)',
-                  fontSize: 'var(--text-xs)',
-                  color: 'var(--ink-secondary)',
+                  marginTop: 'var(--space-3)',
+                  paddingTop: 'var(--space-3)',
+                  borderTop: '1px solid var(--border-subtle)',
                 }}
               >
-                <strong>Azure Kit Repair ({primaryMat.name}):</strong>{' '}
-                <span className="num">
-                  {repairPreview.quick.unitsForFullRepair.toFixed(2)}
-                </span>{' '}
+                <strong style={{ color: 'var(--ink-secondary)' }}>
+                  Azure Repair Kit ({primaryMat.name}):
+                </strong>{' '}
+                <span className="num">{formatFixed(repairPreview.quick.unitsForFullRepair, 2)}</span>{' '}
                 units quick ·{' '}
-                <span className="num">
-                  {repairPreview.anvil.unitsForFullRepair.toFixed(2)}
-                </span>{' '}
-                units in Anvil for 0→100%
+                <span className="num">{formatFixed(repairPreview.anvil.unitsForFullRepair, 2)}</span>{' '}
+                units in Anvil (0 to 100%)
               </div>
             )}
           </div>
@@ -1116,16 +1237,19 @@ export function ForgeSimulator({
           {/* Active & Inactive Traits */}
           <div className="panel panel-tight">
             <div className="panel-header" style={{ marginBottom: 'var(--space-3)' }}>
-              <h3 className="panel-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Sparkles size={15} style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
-                Traits ({activeTraits.length} active
-                {inactiveTraits.length > 0 ? `, ${inactiveTraits.length} inactive` : ''})
+              <h3 className="panel-title row-wrap">
+                <Sparkles size={15} aria-hidden="true" />
+                <span>
+                  Traits ({activeTraits.length} active
+                  {inactiveTraits.length > 0 ? `, ${inactiveTraits.length} inactive` : ''})
+                </span>
               </h3>
             </div>
 
             {result.traits.length === 0 ? (
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-                Current material combination grants no special traits.
+              <p className="secondary-text">
+                No traits granted by this material mix. Add a Tip, Grip, or alloyed Main material to
+                layer traits.
               </p>
             ) : (
               <div className="trait-stack">
@@ -1142,9 +1266,7 @@ export function ForgeSimulator({
                       <span className="chip num">Max {toRoman(t.maxLevel)}</span>
                     </div>
                     <p className="trait-desc">{t.description}</p>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>
-                      From: {t.sources.join(', ')}
-                    </span>
+                    <span className="meta-text">From: {t.sources.join(', ')}</span>
                   </div>
                 ))}
 
@@ -1170,65 +1292,71 @@ export function ForgeSimulator({
           {/* Saved Builds */}
           {savedBuilds.length > 0 && (
             <div className="panel panel-tight">
-              <div className="panel-header" style={{ marginBottom: 'var(--space-3)' }}>
-                <h3 className="panel-title">Saved Builds ({savedBuilds.length})</h3>
+              <div className="panel-header" style={{ marginBottom: 'var(--space-2)' }}>
+                <h3 className="panel-title">Saved builds ({savedBuilds.length})</h3>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="stat-rows">
                 {savedBuilds.map((sb) => (
-                  <div
-                    key={sb.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
-                      padding: '6px 10px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-recessed)',
-                    }}
-                  >
+                  <div key={sb.id} className="stat-row">
                     <button
                       type="button"
-                      className="btn-ghost"
-                      style={{
-                        border: 0,
-                        padding: 0,
-                        background: 'transparent',
-                        textAlign: 'start',
-                        flex: 1,
-                        minWidth: 0,
-                      }}
+                      className="row-select-btn"
+                      style={{ flex: 1, minWidth: 0, flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}
                       onClick={() => onChangeBuild(structuredClone(sb))}
                     >
-                      <div style={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--ink-primary)' }}>
-                        {sb.name}
-                      </div>
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
+                      <span className="mat-name">{sb.name}</span>
+                      <span className="mat-sub">
                         {GEAR_TYPE_BY_ID.get(sb.gearTypeId)?.name ?? sb.gearTypeId}
-                      </div>
+                      </span>
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      onClick={() => onSetCompareBuild(structuredClone(sb))}
-                      title="Compare against this build"
-                    >
-                      Compare
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-icon btn-sm"
-                      aria-label={`Delete saved build ${sb.name}`}
-                      onClick={() => onDeleteSavedBuild(sb.id)}
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </button>
+                    <div className="row-wrap" style={{ flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => onSetCompareBuild(structuredClone(sb))}
+                      >
+                        Compare
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-icon btn-sm"
+                        aria-label={`Remove saved build ${sb.name}`}
+                        onClick={() => onDeleteSavedBuild(sb.id)}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
         </aside>
+      </div>
+
+      {/* Mobile / Tablet Sticky Live-Stat Dock */}
+      <div className="mobile-readout-dock" aria-label="Live gear summary">
+        <div className="dock-metrics">
+          <GearEmblem
+            gearTypeId={gearType.id}
+            category={gearType.category}
+            build={build}
+            materialMap={materialMap}
+            size="sm"
+          />
+          {leadStats.slice(0, 2).map((item) => (
+            <div key={item.label} className="dock-metric-item">
+              <span className="dock-metric-label">{item.label}</span>
+              <span className="dock-metric-val">
+                {item.value}
+                {item.unit ?? ''}
+              </span>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="btn btn-sm" onClick={scrollToReadout}>
+          Stats <ChevronDown size={14} aria-hidden="true" />
+        </button>
       </div>
     </section>
   );

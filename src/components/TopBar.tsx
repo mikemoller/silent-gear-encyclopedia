@@ -20,11 +20,11 @@ interface TopBarProps {
   onOpenSearch: () => void;
 }
 
-const TABS: { id: WorkspaceTab; label: string; icon: typeof Anvil }[] = [
-  { id: 'forge', label: 'Forge Simulator', icon: Anvil },
-  { id: 'learn', label: 'Learn', icon: BookOpen },
-  { id: 'materials', label: 'Materials', icon: Layers },
-  { id: 'traits', label: 'Traits & Tools', icon: Sparkles },
+const TABS: { id: WorkspaceTab; label: string; mobileLabel: string; icon: typeof Anvil }[] = [
+  { id: 'forge', label: 'Forge Simulator', mobileLabel: 'Forge', icon: Anvil },
+  { id: 'learn', label: 'Learn', mobileLabel: 'Learn', icon: BookOpen },
+  { id: 'materials', label: 'Materials', mobileLabel: 'Materials', icon: Layers },
+  { id: 'traits', label: 'Traits & Tools', mobileLabel: 'Traits', icon: Sparkles },
 ];
 
 export function TopBar({
@@ -51,26 +51,23 @@ export function TopBar({
           }}
         >
           <span className="brand-mark" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
               <path
-                d="M8 1.5L13.5 4.75V11.25L8 14.5L2.5 11.25V4.75L8 1.5Z"
+                d="M10 2L17 6V14L10 18L3 14V6L10 2Z"
                 stroke="currentColor"
-                strokeWidth="1.6"
+                strokeWidth="1.75"
                 strokeLinejoin="round"
               />
               <path
-                d="M8 5V11M5.2 6.6L10.8 9.4"
+                d="M10 6V14M6.5 8L13.5 12"
                 stroke="currentColor"
-                strokeWidth="1.4"
+                strokeWidth="1.6"
                 strokeLinecap="round"
               />
             </svg>
           </span>
           <span>
-            Silent Gear{' '}
-            <span className="brand-subtitle" style={{ color: 'var(--ink-muted)', fontWeight: 400 }}>
-              1.21.1
-            </span>
+            Silent Gear <span className="brand-subtitle">1.21.1</span>
           </span>
         </a>
 
@@ -94,7 +91,7 @@ export function TopBar({
             <span className="preset-picker-label">Pack</span>
             <select
               id="modpack-preset-select"
-              aria-label="Modpack preset"
+              aria-label="Active pack"
               value={presetId}
               onChange={(e) => onPresetChange(e.target.value as ModpackPresetId)}
             >
@@ -124,7 +121,7 @@ export function TopBar({
             className="btn btn-icon"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           >
             {theme === 'dark' ? (
               <Sun size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -136,7 +133,7 @@ export function TopBar({
       </div>
 
       <nav className="mobile-nav" aria-label="Primary workspaces mobile">
-        {TABS.map(({ id, label, icon: Icon }) => (
+        {TABS.map(({ id, mobileLabel, icon: Icon }) => (
           <button
             key={id}
             type="button"
@@ -145,7 +142,7 @@ export function TopBar({
             onClick={() => onTabChange(id)}
           >
             <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
-            <span>{label}</span>
+            <span>{mobileLabel}</span>
           </button>
         ))}
       </nav>

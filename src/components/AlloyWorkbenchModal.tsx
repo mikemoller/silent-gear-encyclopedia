@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlaskConical, Plus, Trash2, X } from 'lucide-react';
+import { Anvil, FlaskConical, Plus, Trash2, X } from 'lucide-react';
 import { buildCompoundAlloy } from '../engine/calculator';
-import type { AlloyMakerType, CustomAlloyRecipe, MaterialDef } from '../engine/types';
+import { PART_TYPE_LABELS } from '../engine/data';
+import { formatFixed, formatInt, formatPercent, formatSigned } from '../engine/format';
+import type { AlloyMakerType, CustomAlloyRecipe, MaterialDef, PartTypeId } from '../engine/types';
 
 interface AlloyWorkbenchModalProps {
   open: boolean;
@@ -11,6 +13,7 @@ interface AlloyWorkbenchModalProps {
   savedAlloys: CustomAlloyRecipe[];
   onSaveAlloy: (recipe: CustomAlloyRecipe) => void;
   onDeleteAlloy: (id: string) => void;
+  onUseAlloyInForge: (alloyId: string, partType: PartTypeId) => void;
 }
 
 const MAKERS: {
@@ -35,7 +38,7 @@ const MAKERS: {
     id: 'refabricator',
     label: 'Refabricator',
     filterCat: 'organic',
-    note: 'Weaves 2–4 organic/fabric materials for grips, linings, and cords.',
+    note: 'Weaves 2–4 organic or fabric materials for grips, linings, and cords.',
   },
   {
     id: 'super_alloyer',
@@ -47,9 +50,18 @@ const MAKERS: {
     id: 'crude_mixer',
     label: 'Crude Mixer',
     filterCat: null,
-    note: 'Early-game fuel-free alloyer. Applies −20% Crude penalty to synergy stats.',
+    note: 'Early-game fuel-free alloyer. Applies a −20% Crude penalty to stats.',
   },
 ];
+
+function suggestAlloyName(subIds: string[], materialMap: Map<string, MaterialDef>): string {
+  const names = subIds
+    .map((id) => materialMap.get(id)?.name.split(' ')[0])
+    .filter((n): n is string => Boolean(n));
+  const unique = Array.from(new Set(names)).slice(0, 2);
+  if (unique.length === 0) return 'Custom Alloy';
+  return `${unique.join('-')} Alloy`;
+}
 
 export function AlloyWorkbenchModal({
   open,
@@ -59,21 +71,28 @@ export function AlloyWorkbenchModal({
   savedAlloys,
   onSaveAlloy,
   onDeleteAlloy,
+  onUseAlloyInForge,
 }: AlloyWorkbenchModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+
   const [maker, setMaker] = useState<AlloyMakerType>('metal_alloyer');
-  const [name, setName] = useState('Crimson-Azure Alloy');
   const [subIds, setSubIds] = useState<string[]>(['crimson_steel', 'azure_electrum']);
+  const [name, setName] = useState('Crimson-Azure Alloy');
+  const [nameEditedManually, setNameEditedManually] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg) return;
     if (open) {
+      openerRef.current = document.activeElement as HTMLElement | null;
       if (!dlg.open) dlg.showModal();
       setError('');
     } else if (dlg.open) {
       dlg.close();
+      openerRef.current?.focus();
     }
   }, [open]);
 
@@ -102,6 +121,13 @@ export function AlloyWorkbenchModal({
     );
   }, [maker, name, subIds, materialMap]);
 
+  const updateIngredients = (nextIds: string[]) => {
+    setSubIds(nextIds);
+    if (!nameEditedManually) {
+      setName(suggestAlloyName(nextIds, materialMap));
+    }
+  };
+
   const handleMakerChange = (nextMaker: AlloyMakerType) => {
     setMaker(nextMaker);
     const def = MAKERS.find((m) => m.id === nextMaker)!;
@@ -114,17 +140,18 @@ export function AlloyWorkbenchModal({
       return m.categories.includes(def.filterCat);
     });
     if (pool.length >= 2) {
-      setSubIds([pool[0].id, pool[1].id]);
+      updateIngredients([pool[0].id, pool[1].id]);
     }
   };
 
   const handleSave = () => {
     if (!name.trim()) {
-      setError('Give your alloy a name before saving.');
+      setError('Enter a name for this alloy before saving.');
+      nameInputRef.current?.focus();
       return;
     }
     if (!previewAlloy || Object.keys(previewAlloy.parts).length === 0) {
-      setError('Selected materials share no compatible part slots.');
+      setError('Selected materials share no compatible part slots. Choose materials with overlapping slots.');
       return;
     }
     onSaveAlloy({
@@ -138,6 +165,11 @@ export function AlloyWorkbenchModal({
 
   const mainStats = previewAlloy?.parts.main?.stats;
   const syn = previewAlloy?.alloyMeta?.synergyBreakdown;
+  const formattedSlots = previewAlloy
+    ? Object.keys(previewAlloy.parts)
+        .map((pt) => PART_TYPE_LABELS[pt]?.short ?? pt)
+        .join(', ')
+    : 'None';
 
   return (
     <dialog
@@ -154,8 +186,8 @@ export function AlloyWorkbenchModal({
     >
       <div className="dialog-inner">
         <div className="dialog-head">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <FlaskConical size={18} style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+          <div className="row-wrap">
+            <FlaskConical size={18} aria-hidden="true" />
             <h2 id="alloy-modal-title" style={{ fontSize: 'var(--text-lg)' }}>
               Alloy Workbench
             </h2>
@@ -184,38 +216,43 @@ export function AlloyWorkbenchModal({
               </button>
             ))}
           </div>
-          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)' }}>
-            {activeMaker.note} Note: compounding strips existing Grades and Starlight Charge from
-            input materials—always Grade and Starcharge the finished alloy in the Forge Simulator.
+          <p className="secondary-text">
+            {activeMaker.note} Compounding strips Grades and Starlight Charge from inputs, so grade
+            and starcharge the finished alloy afterwards.
           </p>
 
           <div>
-            <label
-              htmlFor="alloy-name-input"
-              style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--ink-secondary)', marginBottom: 4 }}
-            >
+            <label htmlFor="alloy-name-input" className="field-label">
               Alloy name
             </label>
             <input
+              ref={nameInputRef}
               id="alloy-name-input"
               type="text"
+              enterKeyHint="done"
               className="field-input"
+              aria-invalid={Boolean(error && !name.trim())}
+              aria-describedby={error ? 'alloy-modal-error' : undefined}
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Tyrian-Ignitium Super Alloy"
+              onChange={(e) => {
+                setName(e.target.value);
+                setNameEditedManually(true);
+                if (error) setError('');
+              }}
+              placeholder="Tyrian-Ignitium Super Alloy"
             />
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink-secondary)' }}>
+          <div className="stack-sm">
+            <div className="row-between">
+              <span className="field-label" style={{ marginBottom: 0 }}>
                 Sub-materials ({subIds.length} / 4)
               </span>
               {subIds.length < 4 && eligibleMaterials.length > 0 && (
                 <button
                   type="button"
                   className="btn btn-sm"
-                  onClick={() => setSubIds([...subIds, eligibleMaterials[0].id])}
+                  onClick={() => updateIngredients([...subIds, eligibleMaterials[0].id])}
                 >
                   <Plus size={14} aria-hidden="true" /> Add material
                 </button>
@@ -225,10 +262,10 @@ export function AlloyWorkbenchModal({
             {subIds.map((sid, idx) => {
               const mat = materialMap.get(sid);
               return (
-                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div key={idx} className="mat-select-wrap">
                   <span
                     className="swatch"
-                    style={{ backgroundColor: mat?.color ?? '#94A3B8' }}
+                    style={{ backgroundColor: mat?.color ?? 'var(--swatch-fallback)' }}
                   />
                   <select
                     className="field-select"
@@ -237,7 +274,7 @@ export function AlloyWorkbenchModal({
                     onChange={(e) => {
                       const next = [...subIds];
                       next[idx] = e.target.value;
-                      setSubIds(next);
+                      updateIngredients(next);
                     }}
                   >
                     {eligibleMaterials.map((m) => (
@@ -251,7 +288,7 @@ export function AlloyWorkbenchModal({
                       type="button"
                       className="btn btn-ghost btn-icon btn-sm"
                       aria-label={`Remove ingredient ${idx + 1}`}
-                      onClick={() => setSubIds(subIds.filter((_, i) => i !== idx))}
+                      onClick={() => updateIngredients(subIds.filter((_, i) => i !== idx))}
                     >
                       <Trash2 size={14} aria-hidden="true" />
                     </button>
@@ -262,9 +299,9 @@ export function AlloyWorkbenchModal({
           </div>
 
           {syn && previewAlloy && (
-            <div className="well" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <div className="well stack-sm">
+              <div className="row-between">
+                <span className="row-wrap" style={{ fontWeight: 600 }}>
                   <span className="swatch swatch-lg" style={{ backgroundColor: previewAlloy.color }} />
                   <span>{previewAlloy.name}</span>
                 </span>
@@ -277,7 +314,7 @@ export function AlloyWorkbenchModal({
                         : ''
                   }`}
                 >
-                  Synergy {Math.round(syn.synergy * 100)}%
+                  Synergy {formatPercent(syn.synergy, 0)}
                 </span>
               </div>
 
@@ -285,32 +322,34 @@ export function AlloyWorkbenchModal({
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-                  gap: 8,
-                  fontSize: 'var(--text-xs)',
+                  gap: 'var(--space-2)',
                 }}
               >
                 <div>
-                  <span style={{ color: 'var(--ink-muted)' }}>Base ({syn.uniqueCount} unique)</span>
-                  <div className="num">{Math.round(syn.baseSynergy * 100)}%</div>
-                </div>
-                <div>
-                  <span style={{ color: 'var(--ink-muted)' }}>Category bonus</span>
-                  <div className="num">
-                    {syn.noSharedCategoryPenalty < 0
-                      ? `${Math.round(syn.noSharedCategoryPenalty * 100)}% (none shared)`
-                      : `+${(syn.sharedCategoryBonus * 100).toFixed(1)}%`}
+                  <div className="meta-text">Base ({syn.uniqueCount} unique)</div>
+                  <div className="num" style={{ fontWeight: 600 }}>
+                    {formatPercent(syn.baseSynergy, 0)}
                   </div>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--ink-muted)' }}>Rarity spread</span>
-                  <div className="num">{(syn.rarityPenalty * 100).toFixed(1)}%</div>
+                  <div className="meta-text">Category bonus</div>
+                  <div className="num" style={{ fontWeight: 600 }}>
+                    {syn.noSharedCategoryPenalty < 0
+                      ? `${formatSigned(syn.noSharedCategoryPenalty * 100, 0, '%')} (none shared)`
+                      : formatSigned(syn.sharedCategoryBonus * 100, 1, '%')}
+                  </div>
+                </div>
+                <div>
+                  <div className="meta-text">Rarity spread</div>
+                  <div className="num" style={{ fontWeight: 600 }}>
+                    {formatSigned(syn.rarityPenalty * 100, 1, '%')}
+                  </div>
                 </div>
                 {syn.traitAdjustment !== 0 && (
                   <div>
-                    <span style={{ color: 'var(--ink-muted)' }}>Trait synergy</span>
-                    <div className="num">
-                      {syn.traitAdjustment > 0 ? '+' : ''}
-                      {(syn.traitAdjustment * 100).toFixed(1)}%
+                    <div className="meta-text">Trait synergy</div>
+                    <div className="num" style={{ fontWeight: 600 }}>
+                      {formatSigned(syn.traitAdjustment * 100, 1, '%')}
                     </div>
                   </div>
                 )}
@@ -318,109 +357,110 @@ export function AlloyWorkbenchModal({
 
               {mainStats && (
                 <div
+                  className="row-wrap secondary-text"
                   style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 12,
-                    paddingTop: 8,
+                    paddingTop: 'var(--space-2)',
                     borderTop: '1px solid var(--border-subtle)',
-                    fontSize: 'var(--text-xs)',
                   }}
                 >
                   {mainStats.durability?.[0] && (
                     <span>
-                      Dur <strong className="num">{Math.round(mainStats.durability[0].value)}</strong>
+                      Durability{' '}
+                      <strong className="num">{formatInt(mainStats.durability[0].value)}</strong>
                     </span>
                   )}
                   {mainStats.attack_damage?.[0] && (
                     <span>
-                      Dmg <strong className="num">{mainStats.attack_damage[0].value.toFixed(2)}</strong>
+                      Damage{' '}
+                      <strong className="num">
+                        {formatFixed(mainStats.attack_damage[0].value, 2)}
+                      </strong>
                     </span>
                   )}
                   {mainStats.harvest_speed?.[0] && (
                     <span>
-                      Speed <strong className="num">{mainStats.harvest_speed[0].value.toFixed(2)}</strong>
+                      Speed{' '}
+                      <strong className="num">
+                        {formatFixed(mainStats.harvest_speed[0].value, 1)}
+                      </strong>
                     </span>
                   )}
                   {mainStats.armor?.[0] && (
                     <span>
-                      Armor <strong className="num">{mainStats.armor[0].value.toFixed(1)}</strong>
+                      Armor{' '}
+                      <strong className="num">{formatFixed(mainStats.armor[0].value, 1)}</strong>
                     </span>
                   )}
                   <span>
-                    Slots:{' '}
-                    <strong>{Object.keys(previewAlloy.parts).join(', ') || 'None'}</strong>
+                    Slots: <strong>{formattedSlots || 'None'}</strong>
                   </span>
                 </div>
               )}
             </div>
           )}
 
-          {error && <div className="inline-error">{error}</div>}
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button type="button" className="btn" onClick={onClose}>
-              Done
-            </button>
-            <button type="button" className="btn btn-primary" onClick={handleSave}>
-              Save Alloy to Catalog
-            </button>
-          </div>
+          {error && (
+            <div id="alloy-modal-error" role="alert" className="inline-error">
+              {error}
+            </div>
+          )}
 
           {savedAlloys.length > 0 && (
-            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
-              <div
-                style={{
-                  fontSize: 'var(--text-xs)',
-                  fontWeight: 600,
-                  color: 'var(--ink-muted)',
-                  marginBottom: 8,
-                }}
-              >
-                Saved Alloys ({savedAlloys.length})
+            <div className="stack-sm" style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 'var(--space-3)' }}>
+              <div className="meta-text" style={{ fontWeight: 600 }}>
+                Saved alloys ({savedAlloys.length})
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="stat-rows">
                 {savedAlloys.map((a) => {
                   const built = materialMap.get(a.id);
+                  const firstSlot = (built ? Object.keys(built.parts)[0] : 'main') as PartTypeId;
                   return (
-                    <div
-                      key={a.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        padding: '6px 10px',
-                        borderRadius: 'var(--radius-sm)',
-                        backgroundColor: 'var(--bg-recessed)',
-                      }}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-sm)' }}>
+                    <div key={a.id} className="stat-row">
+                      <span className="row-wrap" style={{ minWidth: 0 }}>
                         <span
                           className="swatch"
-                          style={{ backgroundColor: built?.color ?? '#94A3B8' }}
+                          style={{ backgroundColor: built?.color ?? 'var(--swatch-fallback)' }}
                         />
-                        <strong>{a.name}</strong>
-                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
+                        <span style={{ fontWeight: 500 }}>{a.name}</span>
+                        <span className="meta-text">
                           {a.subMaterialIds
                             .map((id) => materialMap.get(id)?.name ?? id)
                             .join(' + ')}
                         </span>
                       </span>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-icon btn-sm"
-                        aria-label={`Delete alloy ${a.name}`}
-                        onClick={() => onDeleteAlloy(a.id)}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
+                      <span className="row-wrap" style={{ flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => onUseAlloyInForge(a.id, firstSlot)}
+                        >
+                          <Anvil size={13} aria-hidden="true" />
+                          Use in Forge
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon btn-sm"
+                          aria-label={`Remove alloy ${a.name}`}
+                          onClick={() => onDeleteAlloy(a.id)}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                        </button>
+                      </span>
                     </div>
                   );
                 })}
               </div>
             </div>
           )}
+        </div>
+
+        <div className="dialog-foot">
+          <button type="button" className="btn" onClick={onClose}>
+            Done
+          </button>
+          <button type="button" className="btn btn-primary" onClick={handleSave}>
+            Save alloy to catalog
+          </button>
         </div>
       </div>
     </dialog>

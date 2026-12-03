@@ -17,6 +17,15 @@ html {
   scroll-padding-top: calc(var(--header-height) + var(--space-4));
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Suppress color transitions for 1 frame during theme toggle */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
 
 body {
@@ -24,7 +33,7 @@ body {
   min-height: 100dvh;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
-  font-feature-settings: 'cv02', 'cv03', 'cv04';
+  font-size: var(--text-sm);
 }
 
 /* Headings */
@@ -63,17 +72,15 @@ p {
   text-wrap: pretty;
 }
 
+/* Monospace strictly for code, formulas, IDs, and keyboard shortcuts */
 code,
 kbd,
 .mono {
   font-family: var(--font-mono);
 }
 
-.num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
+/* Tabular numerals in IBM Plex Sans (no monospace costume) */
+.num,
 .tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -114,6 +121,7 @@ textarea {
 button {
   cursor: pointer;
   touch-action: manipulation;
+  user-select: none;
 }
 
 button:disabled {
@@ -158,7 +166,7 @@ button:disabled {
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 @media (hover: hover) {
@@ -182,6 +190,13 @@ button:disabled {
   }
 }
 
+.btn-toggled {
+  background-color: var(--bg-selected);
+  border-color: var(--border-selected);
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
 .btn-ghost {
   background-color: transparent;
   border-color: transparent;
@@ -197,9 +212,9 @@ button:disabled {
 }
 
 .btn-sm {
-  min-height: 30px;
-  padding-inline: var(--space-2);
-  font-size: var(--text-xs);
+  min-height: 32px;
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
 }
 
 .btn-icon {
@@ -207,7 +222,12 @@ button:disabled {
   padding-inline: 0;
 }
 
-/* Inputs & Selects (16px on small screens to avoid iOS zoom) */
+.btn-sm.btn-icon {
+  min-width: 32px;
+  padding-inline: 0;
+}
+
+/* Inputs & Selects (16px on small screens to prevent iOS Safari zoom) */
 .field-input,
 .field-select {
   width: 100%;
@@ -234,6 +254,11 @@ button:disabled {
   background-color: var(--bg-surface);
 }
 
+.field-input[aria-invalid='true'],
+.field-select[aria-invalid='true'] {
+  border-color: var(--color-negative);
+}
+
 @media (max-width: 640px) {
   .field-input,
   .field-select {
@@ -248,7 +273,8 @@ button:disabled {
 
 @media (pointer: coarse) {
   .btn,
-  .btn-icon {
+  .btn-icon,
+  .btn-sm {
     min-height: 44px;
     min-width: 44px;
   }
@@ -281,9 +307,13 @@ button:disabled {
   font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
-  transition-property: background-color, color, border-color;
+  transition-property: background-color, color, border-color, transform;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-out);
+}
+
+.segmented-item:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 @media (hover: hover) {
@@ -300,6 +330,12 @@ button:disabled {
   font-weight: 600;
 }
 
+@media (pointer: coarse) {
+  .segmented-item {
+    min-height: 44px;
+  }
+}
+
 /* Badges / Chips */
 .chip {
   display: inline-flex;
@@ -307,7 +343,7 @@ button:disabled {
   gap: 5px;
   padding-inline: 8px;
   padding-block: 2px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-recessed);
   color: var(--ink-secondary);
@@ -341,25 +377,25 @@ button:disabled {
   color: var(--color-info);
 }
 
-.chip-accent {
-  background-color: var(--color-accent-subtle);
-  border-color: var(--color-accent-border);
+.chip-neutral-strong {
+  background-color: var(--bg-selected);
+  border-color: var(--border-default);
   color: var(--ink-primary);
 }
 
-/* Material Color Swatch (1px inset border stops bleeding into same-tone backgrounds) */
+/* Material Color Swatch (1px inset neutral outline stops bleeding into ground) */
 .swatch {
   display: inline-block;
   width: 14px;
   height: 14px;
   border-radius: 3px;
   flex-shrink: 0;
-  outline: 1px solid oklch(0 0 0 / 0.22);
+  outline: 1px solid oklch(0 0 0 / 0.18);
   outline-offset: -1px;
 }
 
 [data-theme='dark'] .swatch {
-  outline: 1px solid oklch(1 0 0 / 0.22);
+  outline: 1px solid oklch(1 0 0 / 0.18);
   outline-offset: -1px;
 }
 
@@ -367,6 +403,41 @@ button:disabled {
   width: 22px;
   height: 22px;
   border-radius: 5px;
+}
+
+/* Accessible padded hit wrapper for clickable material swatches (>= 28px, >= 44px touch) */
+.swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  flex-shrink: 0;
+  transition-property: background-color, border-color, transform;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+.swatch-btn:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .swatch-btn:hover {
+    background-color: var(--bg-interactive);
+    border-color: var(--border-default);
+  }
+}
+
+@media (pointer: coarse) {
+  .swatch-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* Keyboard shortcut badge */
@@ -380,11 +451,11 @@ button:disabled {
   background-color: var(--bg-recessed);
   color: var(--ink-muted);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   line-height: 1;
 }
 
-/* Reduced motion (WCAG 2.3.3) */
+/* Reduced motion (WCAG 2.3.3 — swap movement for short opacity fades) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -402,7 +473,10 @@ button:disabled {
   .chip,
   .field-input,
   .field-select,
-  .segmented {
+  .segmented,
+  .panel,
+  dialog.app-dialog,
+  .toast-bar {
     border: 1px solid ButtonText;
   }
   :focus-visible {

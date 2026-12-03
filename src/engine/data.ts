@@ -49,11 +49,11 @@ export const GRADE_BONUS_PERCENT: Record<MaterialGrade, number> = {
 
 export const GRADER_CATALYSTS = [
   { tier: 0, name: 'No Catalyst', items: 'None (requires catalyst in survival)', median: 'D' as MaterialGrade },
-  { tier: 1, name: 'Tier 1 — Glowing Dust', items: 'Glowing Dust', median: 'C' as MaterialGrade },
-  { tier: 2, name: 'Tier 2 — Blazing Dust', items: 'Blazing Dust', median: 'B' as MaterialGrade },
-  { tier: 3, name: 'Tier 3 — Glittery Dust', items: 'Glittery Dust', median: 'A' as MaterialGrade },
-  { tier: 4, name: 'Tier 4 (Datapack / Modded)', items: '#silentgear:grader_catalysts/tier4', median: 'S' as MaterialGrade },
-  { tier: 5, name: 'Tier 5 (Datapack / Modded)', items: '#silentgear:grader_catalysts/tier5', median: 'SS' as MaterialGrade },
+  { tier: 1, name: 'Tier 1: Glowing Dust', items: 'Glowing Dust', median: 'C' as MaterialGrade },
+  { tier: 2, name: 'Tier 2: Blazing Dust', items: 'Blazing Dust', median: 'B' as MaterialGrade },
+  { tier: 3, name: 'Tier 3: Glittery Dust', items: 'Glittery Dust', median: 'A' as MaterialGrade },
+  { tier: 4, name: 'Tier 4 (Datapack)', items: '#silentgear:grader_catalysts/tier4', median: 'S' as MaterialGrade },
+  { tier: 5, name: 'Tier 5 (Datapack)', items: '#silentgear:grader_catalysts/tier5', median: 'SS' as MaterialGrade },
 ];
 
 export const STARLIGHT_TIERS = [

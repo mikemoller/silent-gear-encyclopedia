@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Anvil,
   BookOpen,
@@ -44,8 +44,17 @@ const GUIDE_SECTIONS = [
   { id: 'starlight', label: 'Starlight Charging & 7×7 Multiblock', meta: 'Learn' },
   { id: 'repairs', label: 'Repair Kits & Salvaging', meta: 'Learn' },
   { id: 'progression', label: 'Progression Roadmap', meta: 'Learn' },
-  { id: 'reference-index', label: 'Searchable Stations, Blueprints & Upgrades', meta: 'Learn' },
+  { id: 'reference-index', label: 'Item & Blueprint Index', meta: 'Learn' },
 ];
+
+const FEATURED_GEAR_IDS = new Set([
+  'pickaxe',
+  'katana',
+  'paxel',
+  'sword',
+  'bow',
+  'chestplate',
+]);
 
 export function CommandPalette({
   open,
@@ -61,34 +70,40 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg) return;
     if (open) {
+      openerRef.current = document.activeElement as HTMLElement | null;
       if (!dlg.open) dlg.showModal();
       setQuery('');
       setActiveIndex(0);
       requestAnimationFrame(() => inputRef.current?.focus());
     } else if (dlg.open) {
       dlg.close();
+      openerRef.current?.focus();
     }
   }, [open]);
 
   const items = useMemo<PaletteItem[]>(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     const match = (s: string) => !q || s.toLowerCase().includes(q);
     const results: PaletteItem[] = [];
 
-    // Actions & Presets
+    // Actions & Packs
     if (match('alloy workbench mixer create custom alloy')) {
       results.push({
         id: 'act-alloy',
         group: 'Actions',
         label: 'Open Alloy Workbench',
-        meta: 'Combine 2–4 materials with Synergy',
+        meta: '2–4 materials',
         onSelect: () => {
           onClose();
           onOpenAlloyWorkbench();
@@ -96,11 +111,11 @@ export function CommandPalette({
       });
     }
     for (const p of MODPACK_PRESETS) {
-      if (match(`preset pack ${p.name} ${p.description}`)) {
+      if (match(`pack preset ${p.name} ${p.description}`)) {
         results.push({
           id: `preset-${p.id}`,
-          group: 'Modpack Presets',
-          label: `Switch pack: ${p.name}`,
+          group: 'Packs',
+          label: `Switch pack: ${p.shortName}`,
           meta: p.mcVersion,
           onSelect: () => {
             onSelectPreset(p.id);
@@ -110,8 +125,10 @@ export function CommandPalette({
       }
     }
 
-    // Gear Types
-    for (const g of GEAR_TYPES) {
+    // Gear Types (cap to 6 featured when query is empty so Materials/Traits/Guides appear immediately)
+    const gearPool = q ? GEAR_TYPES : GEAR_TYPES.filter((g) => FEATURED_GEAR_IDS.has(g.id));
+    let gearCount = 0;
+    for (const g of gearPool) {
       if (match(`${g.name} ${g.category} ${g.description}`)) {
         results.push({
           id: `gear-${g.id}`,
@@ -123,6 +140,7 @@ export function CommandPalette({
             onClose();
           },
         });
+        if (++gearCount >= (q ? 14 : 6)) break;
       }
     }
 
@@ -142,7 +160,7 @@ export function CommandPalette({
             onClose();
           },
         });
-        if (++matCount >= 18) break;
+        if (++matCount >= (q ? 16 : 8)) break;
       }
     }
 
@@ -160,11 +178,12 @@ export function CommandPalette({
             onClose();
           },
         });
-        if (++traitCount >= 14) break;
+        if (++traitCount >= (q ? 12 : 6)) break;
       }
     }
 
     // Learn Guide
+    let learnCount = 0;
     for (const sec of GUIDE_SECTIONS) {
       if (match(`${sec.label} guide learn encyclopedia`)) {
         results.push({
@@ -177,12 +196,13 @@ export function CommandPalette({
             onClose();
           },
         });
+        if (++learnCount >= (q ? 9 : 4)) break;
       }
     }
 
-    return results.slice(0, 40);
+    return results;
   }, [
-    query,
+    deferredQuery,
     materials,
     traits,
     onClose,
@@ -196,7 +216,15 @@ export function CommandPalette({
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [query]);
+  }, [deferredQuery]);
+
+  // Keep active keyboard item scrolled into view
+  useEffect(() => {
+    const el = itemRefs.current[activeIndex];
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex, items.length]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
@@ -226,6 +254,8 @@ export function CommandPalette({
     return out;
   }, [items]);
 
+  const activeItemId = items[activeIndex] ? `palette-opt-${items[activeIndex].id}` : undefined;
+
   const groupIcon = (group: string) => {
     switch (group) {
       case 'Materials':
@@ -236,7 +266,7 @@ export function CommandPalette({
         return <Anvil size={14} aria-hidden="true" />;
       case 'Encyclopedia':
         return <BookOpen size={14} aria-hidden="true" />;
-      case 'Modpack Presets':
+      case 'Packs':
         return <Package size={14} aria-hidden="true" />;
       default:
         return <FlaskConical size={14} aria-hidden="true" />;
@@ -258,12 +288,18 @@ export function CommandPalette({
     >
       <div className="dialog-inner" onKeyDown={handleKeyDown}>
         <div className="palette-input-row">
-          <Search size={18} style={{ color: 'var(--ink-muted)' }} aria-hidden="true" />
+          <Search size={18} className="meta-text" aria-hidden="true" />
           <input
             ref={inputRef}
-            type="text"
+            type="search"
+            enterKeyHint="search"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="command-palette-listbox"
+            aria-activedescendant={activeItemId}
+            aria-autocomplete="list"
             className="palette-input"
-            placeholder="Search materials, traits, gear types, guides, or packs…"
+            placeholder="Search materials, traits, gear, or guides…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search encyclopedia and simulator"
@@ -278,12 +314,18 @@ export function CommandPalette({
           </button>
         </div>
 
-        <div className="palette-results" role="listbox" aria-label="Search results">
+        <div
+          id="command-palette-listbox"
+          className="palette-results"
+          role="listbox"
+          aria-label="Search results"
+        >
           {items.length === 0 ? (
             <div className="empty-state">
               <p>No matches for “{query}”.</p>
-              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-                Try searching for a material (Crimson Steel, Ignitium, Unobtainium), a trait (Malleable, Flame Ward), or a tool (Katana, Paxel).
+              <span className="meta-text">
+                Try a material (Crimson Steel, Unobtainium), a trait (Malleable, Flame Ward), or a
+                gear type (Katana, Paxel).
               </span>
             </div>
           ) : (
@@ -293,27 +335,30 @@ export function CommandPalette({
                 {g.entries.map(({ item, flatIndex }) => (
                   <button
                     key={item.id}
+                    id={`palette-opt-${item.id}`}
+                    ref={(el) => {
+                      itemRefs.current[flatIndex] = el;
+                    }}
                     type="button"
                     role="option"
+                    tabIndex={-1}
                     aria-selected={flatIndex === activeIndex}
                     data-active={flatIndex === activeIndex}
                     className="palette-item"
                     onMouseEnter={() => setActiveIndex(flatIndex)}
                     onClick={item.onSelect}
                   >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                    <span className="row-wrap">
                       {item.color ? (
                         <span className="swatch" style={{ backgroundColor: item.color }} />
                       ) : (
-                        <span style={{ color: 'var(--ink-muted)', display: 'inline-flex' }}>
+                        <span className="meta-text" style={{ display: 'inline-flex' }}>
                           {groupIcon(item.group)}
                         </span>
                       )}
                       <span>{item.label}</span>
                     </span>
-                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-muted)' }}>
-                      {item.meta}
-                    </span>
+                    <span className="palette-item-meta">{item.meta}</span>
                   </button>
                 ))}
               </div>

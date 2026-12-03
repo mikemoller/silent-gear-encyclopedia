@@ -1,24 +1,72 @@
 /* ==========================================================================
-   Silent Gear Encyclopedia — Design Tokens (Primitive → Semantic)
-   Built in OKLCH for perceptually uniform contrast in Dark & Light themes.
+   Silent Gear Encyclopedia — Design Tokens (Tier 1 Primitives → Tier 2 Semantic)
+   Built in OKLCH with true-neutral graphite/paper scales and Forge Amber accent.
    ========================================================================== */
 
 :root {
   color-scheme: dark light;
 
+  /* --- Tier 1: Neutral Primitives (pure neutral, zero slate/cream cast) --- */
+  --neutral-0: oklch(1 0 0);
+  --neutral-25: oklch(0.985 0 0);
+  --neutral-50: oklch(0.968 0 0);
+  --neutral-100: oklch(0.942 0 0);
+  --neutral-150: oklch(0.918 0 0);
+  --neutral-200: oklch(0.882 0 0);
+  --neutral-300: oklch(0.805 0 0);
+  --neutral-400: oklch(0.675 0 0);
+  --neutral-500: oklch(0.505 0 0);
+  --neutral-600: oklch(0.395 0 0);
+  --neutral-700: oklch(0.315 0 0);
+  --neutral-750: oklch(0.268 0 0);
+  --neutral-800: oklch(0.232 0 0);
+  --neutral-850: oklch(0.195 0 0);
+  --neutral-900: oklch(0.165 0 0);
+  --neutral-950: oklch(0.132 0 0);
+  --neutral-975: oklch(0.108 0 0);
+
+  /* --- Tier 1: Accent & Status Primitives --- */
+  --amber-400: oklch(0.805 0.145 64);
+  --amber-500: oklch(0.752 0.152 62);
+  --amber-600: oklch(0.515 0.148 54);
+  --amber-700: oklch(0.455 0.150 52);
+  --amber-100: oklch(0.945 0.036 68);
+  --amber-900: oklch(0.245 0.042 60);
+
+  --emerald-400: oklch(0.765 0.145 152);
+  --emerald-600: oklch(0.435 0.138 152);
+  --emerald-100: oklch(0.942 0.036 152);
+  --emerald-900: oklch(0.228 0.040 152);
+
+  --crimson-400: oklch(0.725 0.165 24);
+  --crimson-600: oklch(0.485 0.175 24);
+  --crimson-100: oklch(0.948 0.034 24);
+  --crimson-900: oklch(0.232 0.050 24);
+
+  --gold-400: oklch(0.805 0.145 84);
+  --gold-600: oklch(0.475 0.132 78);
+  --gold-100: oklch(0.950 0.042 84);
+  --gold-900: oklch(0.248 0.046 84);
+
+  --sky-400: oklch(0.755 0.118 232);
+  --sky-600: oklch(0.448 0.132 238);
+  --sky-100: oklch(0.940 0.032 238);
+  --sky-900: oklch(0.228 0.042 232);
+
   /* --- Typography --- */
   --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --text-xs: 0.75rem;     /* 12px */
-  --text-sm: 0.875rem;    /* 14px */
-  --text-base: 1rem;      /* 16px */
-  --text-lg: 1.125rem;    /* 18px */
-  --text-xl: 1.375rem;    /* 22px */
-  --text-2xl: 1.75rem;    /* 28px */
+  --text-xs: 0.75rem;      /* 12px — meta, axis ticks, chip labels only */
+  --text-sm: 0.875rem;     /* 14px — default UI, table cells, controls */
+  --text-base: 1rem;       /* 16px — prose, primary emphasis */
+  --text-lg: 1.125rem;     /* 18px — section / card titles */
+  --text-xl: 1.375rem;     /* 22px — article headings */
+  --text-2xl: 1.625rem;    /* 26px — workspace h1 */
+  --text-kpi: 1.75rem;     /* 28px — lead stat readout */
 
-  --leading-tight: 1.25;
-  --leading-snug: 1.4;
+  --leading-tight: 1.22;
+  --leading-snug: 1.42;
   --leading-prose: 1.6;
 
   /* --- Spacing (4px base) --- */
@@ -32,11 +80,11 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
 
-  /* --- Radii (concentric scale) --- */
+  /* --- Radii (concentric workbench scale) --- */
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --radius-pill: 9999px;
 
   /* --- Layout --- */
@@ -47,8 +95,8 @@
   /* --- Motion --- */
   --dur-instant: 90ms;
   --dur-fast: 130ms;
-  --dur-base: 190ms;
-  --dur-panel: 240ms;
+  --dur-base: 180ms;
+  --dur-panel: 220ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-decel: cubic-bezier(0, 0, 0, 1);
 
@@ -61,97 +109,109 @@
   --z-toast: 100;
 }
 
+@media (max-width: 960px) {
+  :root {
+    --header-height: 102px;
+  }
+}
+
 /* ==========================================================================
-   Dark Theme (Default workbench — deep warm iron slate, forge-amber accent)
+   Tier 2 Semantic Tokens — Dark Theme (Default true-neutral graphite)
    ========================================================================== */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --bg-canvas: oklch(0.152 0.008 250);
-  --bg-recessed: oklch(0.125 0.007 250);
-  --bg-surface: oklch(0.192 0.009 250);
-  --bg-elevated: oklch(0.228 0.010 250);
-  --bg-interactive: oklch(0.255 0.011 250);
-  --bg-interactive-hover: oklch(0.295 0.012 250);
-  --bg-interactive-active: oklch(0.215 0.010 250);
+  --bg-canvas: var(--neutral-950);
+  --bg-recessed: var(--neutral-975);
+  --bg-surface: var(--neutral-900);
+  --bg-elevated: var(--neutral-850);
+  --bg-interactive: var(--neutral-800);
+  --bg-interactive-hover: var(--neutral-750);
+  --bg-interactive-active: var(--neutral-850);
+  --bg-selected: var(--neutral-800);
 
-  --ink-primary: oklch(0.955 0.006 85);
-  --ink-secondary: oklch(0.765 0.009 250);
-  --ink-muted: oklch(0.645 0.010 250);
-  --ink-disabled: oklch(0.48 0.008 250);
+  --ink-primary: var(--neutral-50);
+  --ink-secondary: oklch(0.80 0 0);
+  --ink-muted: var(--neutral-400);
+  --ink-disabled: oklch(0.48 0 0);
 
-  --border-subtle: oklch(0.265 0.010 250);
-  --border-default: oklch(0.325 0.012 250);
-  --border-strong: oklch(0.42 0.014 250);
+  --border-subtle: oklch(0.245 0 0);
+  --border-default: var(--neutral-700);
+  --border-strong: oklch(0.43 0 0);
+  --border-selected: oklch(0.50 0 0);
 
   /* Single committed accent: Forge Amber */
-  --color-accent: oklch(0.755 0.148 64);
-  --color-accent-hover: oklch(0.805 0.142 66);
-  --color-accent-subtle: oklch(0.27 0.048 62);
-  --color-accent-border: oklch(0.55 0.11 62);
-  --ink-on-accent: oklch(0.155 0.02 60);
+  --color-accent: var(--amber-500);
+  --color-accent-hover: var(--amber-400);
+  --color-accent-subtle: var(--amber-900);
+  --color-accent-border: oklch(0.54 0.11 60);
+  --ink-on-accent: oklch(0.14 0.015 60);
 
-  /* Semantic statuses (strictly for stat deltas, badges, validation) */
-  --color-positive: oklch(0.76 0.145 152);
-  --bg-positive-subtle: oklch(0.235 0.045 152);
-  --color-negative: oklch(0.72 0.165 24);
-  --bg-negative-subtle: oklch(0.24 0.055 24);
-  --color-warning: oklch(0.80 0.145 84);
-  --bg-warning-subtle: oklch(0.26 0.05 84);
-  --color-info: oklch(0.75 0.115 232);
-  --bg-info-subtle: oklch(0.235 0.04 232);
+  /* Semantic statuses (strictly for deltas, active charge tiers, validation) */
+  --color-positive: var(--emerald-400);
+  --bg-positive-subtle: var(--emerald-900);
+  --color-negative: var(--crimson-400);
+  --bg-negative-subtle: var(--crimson-900);
+  --color-warning: var(--gold-400);
+  --bg-warning-subtle: var(--gold-900);
+  --color-info: var(--sky-400);
+  --bg-info-subtle: var(--sky-900);
 
-  --focus-ring: oklch(0.82 0.14 66);
+  --swatch-fallback: var(--neutral-500);
+  --focus-ring: var(--amber-400);
   --shadow-overlay:
-    0 4px 12px oklch(0.05 0.01 250 / 0.45),
-    0 16px 40px oklch(0.04 0.01 250 / 0.65);
-  --shadow-toast: 0 8px 24px oklch(0.04 0.01 250 / 0.55);
+    0 4px 12px oklch(0 0 0 / 0.48),
+    0 18px 44px oklch(0 0 0 / 0.68);
+  --shadow-toast: 0 8px 24px oklch(0 0 0 / 0.56);
 }
 
 /* ==========================================================================
-   Light Theme (Mineral stone + clean workbench paper, deep forge-amber accent)
+   Tier 2 Semantic Tokens — Light Theme (Clean neutral paper)
    ========================================================================== */
 [data-theme='light'] {
   color-scheme: light;
 
-  --bg-canvas: oklch(0.962 0.005 245);
-  --bg-recessed: oklch(0.928 0.007 245);
-  --bg-surface: oklch(0.994 0.002 245);
-  --bg-elevated: oklch(0.998 0.001 245);
-  --bg-interactive: oklch(0.942 0.007 245);
-  --bg-interactive-hover: oklch(0.905 0.009 245);
-  --bg-interactive-active: oklch(0.875 0.010 245);
+  --bg-canvas: var(--neutral-50);
+  --bg-recessed: var(--neutral-100);
+  --bg-surface: var(--neutral-0);
+  --bg-elevated: var(--neutral-0);
+  --bg-interactive: var(--neutral-100);
+  --bg-interactive-hover: var(--neutral-150);
+  --bg-interactive-active: var(--neutral-200);
+  --bg-selected: var(--neutral-150);
 
-  --ink-primary: oklch(0.185 0.012 252);
-  --ink-secondary: oklch(0.395 0.012 252);
-  --ink-muted: oklch(0.495 0.012 252);
-  --ink-disabled: oklch(0.64 0.010 252);
+  --ink-primary: var(--neutral-950);
+  --ink-secondary: var(--neutral-600);
+  --ink-muted: var(--neutral-500);
+  --ink-disabled: oklch(0.64 0 0);
 
-  --border-subtle: oklch(0.875 0.008 248);
-  --border-default: oklch(0.81 0.010 248);
-  --border-strong: oklch(0.68 0.012 248);
+  --border-subtle: var(--neutral-200);
+  --border-default: var(--neutral-300);
+  --border-strong: oklch(0.66 0 0);
+  --border-selected: oklch(0.55 0 0);
 
-  /* Single committed accent: Deep Forge Amber (≥4.8:1 with white ink) */
-  --color-accent: oklch(0.515 0.142 54);
-  --color-accent-hover: oklch(0.46 0.145 52);
-  --color-accent-subtle: oklch(0.94 0.04 72);
-  --color-accent-border: oklch(0.72 0.115 58);
-  --ink-on-accent: oklch(0.995 0.003 85);
+  /* Single committed accent: Deep Forge Amber (>= 5:1 with white ink) */
+  --color-accent: var(--amber-600);
+  --color-accent-hover: var(--amber-700);
+  --color-accent-subtle: var(--amber-100);
+  --color-accent-border: oklch(0.70 0.11 58);
+  --ink-on-accent: var(--neutral-0);
 
-  /* Semantic statuses (≥4.5:1 on light surfaces) */
-  --color-positive: oklch(0.44 0.135 152);
-  --bg-positive-subtle: oklch(0.935 0.04 152);
-  --color-negative: oklch(0.49 0.175 24);
-  --bg-negative-subtle: oklch(0.945 0.038 24);
-  --color-warning: oklch(0.48 0.13 78);
-  --bg-warning-subtle: oklch(0.945 0.048 84);
-  --color-info: oklch(0.45 0.13 238);
-  --bg-info-subtle: oklch(0.935 0.035 238);
+  /* Semantic statuses (>= 4.5:1 on light surfaces) */
+  --color-positive: var(--emerald-600);
+  --bg-positive-subtle: var(--emerald-100);
+  --color-negative: var(--crimson-600);
+  --bg-negative-subtle: var(--crimson-100);
+  --color-warning: var(--gold-600);
+  --bg-warning-subtle: var(--gold-100);
+  --color-info: var(--sky-600);
+  --bg-info-subtle: var(--sky-100);
 
-  --focus-ring: oklch(0.48 0.15 52);
+  --swatch-fallback: var(--neutral-400);
+  --focus-ring: var(--amber-600);
   --shadow-overlay:
-    0 4px 12px oklch(0.20 0.015 250 / 0.10),
-    0 16px 40px oklch(0.18 0.015 250 / 0.16);
-  --shadow-toast: 0 8px 24px oklch(0.18 0.015 250 / 0.14);
+    0 4px 12px oklch(0 0 0 / 0.08),
+    0 18px 44px oklch(0 0 0 / 0.14);
+  --shadow-toast: 0 8px 24px oklch(0 0 0 / 0.14);
 }
