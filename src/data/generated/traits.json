@@ -1,0 +1,1993 @@
+[
+  {
+    "id": "accelerate",
+    "name": "Accelerate",
+    "description": "Gains harvest speed, attack speed, and ranged speed as damaged",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:attack_speed": {
+            "base_multiplier": 0.01,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": false
+          },
+          "silentgear:draw_speed": {
+            "base_multiplier": 0.01,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": false
+          },
+          "silentgear:harvest_speed": {
+            "base_multiplier": 2.0,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": false
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "adamant",
+    "name": "Adamant",
+    "description": "Armor increases damage resistance, tools deal more damage to mobs with a base health of more than 10 hearts",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:wielder_effect",
+        "potion_effects": {
+          "silentgear:armor": [
+            {
+              "type": "piece_count",
+              "duration": 38,
+              "effect": "minecraft:resistance",
+              "levels": [
+                1,
+                1,
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "silentgear:extra_damage",
+        "affected_type": "high_health",
+        "bonus_damage_per_level": 2.0
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "ancient",
+    "name": "Ancient",
+    "description": "Increases XP dropped by blocks and mobs",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [],
+    "extraInfo": []
+  },
+  {
+    "id": "aquatic",
+    "name": "Aquatic",
+    "description": "Full set of armor gives water breathing, deals more damage to aquatic mobs",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:wielder_effect",
+        "potion_effects": {
+          "silentgear:armor": [
+            {
+              "type": "full_set_only",
+              "duration": 38,
+              "effect": "minecraft:water_breathing",
+              "levels": [
+                1
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "silentgear:extra_damage",
+        "affected_type": "aquatic",
+        "bonus_damage_per_level": 2.0
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "bastion",
+    "name": "Bastion",
+    "description": "Provides bonus armor",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:or",
+        "values": [
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:armor"
+          },
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:curio"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:attribute",
+        "attribute_modifiers": {
+          "all/any": [
+            {
+              "attribute": "minecraft:generic.armor",
+              "operation": "add_value",
+              "values": [
+                1.0,
+                2.0,
+                3.0,
+                4.0,
+                5.0
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "bending",
+    "name": "Bending",
+    "description": "Gear sometimes takes extra damage",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:durability",
+        "activation_chance": 0.075,
+        "effect_scale": 1
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "bounce",
+    "name": "Bounce",
+    "description": "Boots negate fall damage, armor knocks back attackers",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:armor"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:negate_damage",
+        "damage_type_tag": "silentgear:bounce_protects",
+        "negated_damage_scale": 0.2
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "brilliant",
+    "name": "Brilliant",
+    "description": "Shiny! Piglin like.",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [],
+    "extraInfo": []
+  },
+  {
+    "id": "brittle",
+    "name": "Brittle",
+    "description": "Gear sometimes takes extra damage",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:durability",
+        "activation_chance": 0.1,
+        "effect_scale": 1
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "bulky",
+    "name": "Bulky",
+    "description": "TODO, not tested",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:attack_speed": {
+            "base_multiplier": -0.075,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": false
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "chilled",
+    "name": "Chilled",
+    "description": "Deals more damage to Nether and fire-immune mobs",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:weapon"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:extra_damage",
+        "affected_type": "fire_immune",
+        "bonus_damage_per_level": 2.0
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "chipping",
+    "name": "Chipping",
+    "description": "Reduces armor or increases harvest speed as gear is damaged",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:armor": {
+            "base_multiplier": -0.075,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          },
+          "silentgear:harvest_speed": {
+            "base_multiplier": 0.25,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "confetti",
+    "name": "Confetti!",
+    "description": "I like big boom boom",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:weapon"
+      }
+    ],
+    "effects": [],
+    "extraInfo": []
+  },
+  {
+    "id": "crackler",
+    "name": "Crackler",
+    "description": "Creates and places basalt at the cost of durability",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:block_placer",
+        "block": {
+          "Name": "minecraft:basalt",
+          "Properties": {
+            "axis": "y"
+          }
+        },
+        "cooldown": 0,
+        "damage_on_use": 3,
+        "sound": {
+          "pitch": 1.0,
+          "pitch_deviation": 0.2,
+          "sound": "minecraft:block.basalt.place",
+          "volume": 1.0
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "crude",
+    "name": "Crude",
+    "description": "Reduces synergy",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:synergy_multiplier",
+        "multiplier": -0.04
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "crushing",
+    "name": "Crushing",
+    "description": "Increases armor or decreases attack damage as gear is damaged",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:armor": {
+            "base_multiplier": 0.05,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          },
+          "silentgear:attack_damage": {
+            "base_multiplier": -0.1667,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "cure_poison",
+    "name": "Cure Poison",
+    "description": "Removes poison effect when equipped",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:cancel_effects",
+        "cleared_effects": [
+          "minecraft:poison"
+        ]
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "cure_wither",
+    "name": "Cure Wither",
+    "description": "Removes wither effect when equipped",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:cancel_effects",
+        "cleared_effects": [
+          "minecraft:wither"
+        ]
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "cursed",
+    "name": "Cursed",
+    "description": "Reduces luck, how unfortunate",
+    "maxLevel": 7,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:attribute",
+        "attribute_modifiers": {
+          "all/any": [
+            {
+              "attribute": "minecraft:generic.luck",
+              "operation": "add_value",
+              "values": [
+                -0.5,
+                -1.0,
+                -1.5,
+                -2.0,
+                -3.0,
+                -4.0,
+                -5.0
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": [
+      "Please see the extra info on the Lucky trait and this wiki page: https://minecraft.gamepedia.com/Luck"
+    ]
+  },
+  {
+    "id": "dulling",
+    "name": "Dulling",
+    "description": "trait.silentgear.dulling.desc",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:attack_damage": {
+            "base_multiplier": -1.0,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": false
+          },
+          "silentgear:harvest_speed": {
+            "base_multiplier": -1.0,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": false
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "eroded",
+    "name": "Eroded",
+    "description": "Increases harvest speed and reduces attack damage as gear is damaged",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:attack_damage": {
+            "base_multiplier": -0.15,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          },
+          "silentgear:harvest_speed": {
+            "base_multiplier": 0.15,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "fiery",
+    "name": "Fiery",
+    "description": "Adds Fire Aspect or Flame to weapons",
+    "maxLevel": 2,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:weapon"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:enchantment",
+        "enchantments": {
+          "minecraft:fire_aspect": [
+            1,
+            2
+          ],
+          "minecraft:flame": [
+            1
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "fireproof",
+    "name": "Fireproof",
+    "description": "Cannot be destroyed when dropped in fire or lava",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:fireproof"
+      }
+    ],
+    "extraInfo": [
+      "The item cannot be destroyed by fire or lava"
+    ]
+  },
+  {
+    "id": "flame_ward",
+    "name": "Flame Ward",
+    "description": "Gives fire resistance on armor (full set only)",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:fireproof"
+      },
+      {
+        "type": "silentgear:wielder_effect",
+        "potion_effects": {
+          "silentgear:armor": [
+            {
+              "type": "full_set_only",
+              "duration": 38,
+              "effect": "minecraft:fire_resistance",
+              "levels": [
+                1
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": [
+      "The item cannot be destroyed by fire or lava"
+    ]
+  },
+  {
+    "id": "flammable",
+    "name": "Flammable",
+    "description": "Takes damage when on fire and can be used as fuel",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [],
+    "extraInfo": []
+  },
+  {
+    "id": "flexible",
+    "name": "Flexible",
+    "description": "Gear occasionally takes less damage",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:durability",
+        "activation_chance": 0.075,
+        "effect_scale": -1
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "floatstoner",
+    "name": "Floatstoner",
+    "description": "Creates and places end stone at the cost of durability",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:block_placer",
+        "block": {
+          "Name": "minecraft:end_stone"
+        },
+        "cooldown": 0,
+        "damage_on_use": 3,
+        "sound": {
+          "pitch": 1.0,
+          "pitch_deviation": 0.2,
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "flutter",
+    "name": "Flutter",
+    "description": "trait.silentgear.flutter.desc",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:attribute",
+        "attribute_modifiers": {
+          "armor/chest": [
+            {
+              "attribute": "minecraft:generic.safe_fall_distance",
+              "operation": "add_value",
+              "values": [
+                0.25,
+                0.5,
+                0.75,
+                1.0,
+                1.25
+              ]
+            }
+          ],
+          "armor/feet": [
+            {
+              "attribute": "minecraft:generic.safe_fall_distance",
+              "operation": "add_value",
+              "values": [
+                0.25,
+                0.5,
+                0.75,
+                1.0,
+                1.25
+              ]
+            }
+          ],
+          "armor/head": [
+            {
+              "attribute": "minecraft:generic.safe_fall_distance",
+              "operation": "add_value",
+              "values": [
+                0.25,
+                0.5,
+                0.75,
+                1.0,
+                1.25
+              ]
+            }
+          ],
+          "armor/legs": [
+            {
+              "attribute": "minecraft:generic.safe_fall_distance",
+              "operation": "add_value",
+              "values": [
+                0.25,
+                0.5,
+                0.75,
+                1.0,
+                1.25
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "fortunate",
+    "name": "Fortunate",
+    "description": "Adds Fortune to tools",
+    "maxLevel": 3,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:harvest_tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:enchantment",
+        "enchantments": {
+          "minecraft:fortune": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "gold_digger",
+    "name": "Gold Digger",
+    "description": "Sometimes increases nugget drops when mining",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:harvest_tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:bonus_drops",
+        "base_chance": 0.15,
+        "bonus_multiplier": 0.5,
+        "ingredient": {
+          "tag": "silentgear:gold_digger_drops"
+        },
+        "matched_items_text_for_wiki": "nuggets"
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "greedy",
+    "name": "Greedy",
+    "description": "Increases the mining speed for ores",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:block_mining_speed",
+        "block_tag": "c:ores",
+        "speed_modifier": 0.2
+      },
+      {
+        "type": "silentgear:item_magnet",
+        "affected_items": {
+          "tag": "silentgear:greedy_magnet_attracted"
+        },
+        "affected_items_text_for_wiki": "ores and gems",
+        "effect_range": 2.0,
+        "pull_strength": 0.06
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "hard",
+    "name": "Hard",
+    "description": "Increases harvest speed or decreases ranged damage as item is damaged",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:harvest_speed": {
+            "base_multiplier": 0.05,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          },
+          "silentgear:ranged_damage": {
+            "base_multiplier": -0.1,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "heat_resistant",
+    "name": "Heat-Resistant",
+    "description": "Reduces fire damage",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:armor"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:fireproof"
+      },
+      {
+        "type": "silentgear:negate_damage",
+        "damage_type_tag": "minecraft:is_fire",
+        "negated_damage_scale": 0.04
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "heavy",
+    "name": "Heavy",
+    "description": "Armor decreases movement speed",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:armor"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:attribute",
+        "attribute_modifiers": {
+          "armor/chest": [
+            {
+              "attribute": "minecraft:generic.movement_speed",
+              "operation": "add_multiplied_base",
+              "values": [
+                -0.01,
+                -0.02,
+                -0.03,
+                -0.04,
+                -0.05
+              ]
+            }
+          ],
+          "armor/feet": [
+            {
+              "attribute": "minecraft:generic.movement_speed",
+              "operation": "add_multiplied_base",
+              "values": [
+                -0.01,
+                -0.02,
+                -0.03,
+                -0.04,
+                -0.05
+              ]
+            }
+          ],
+          "armor/head": [
+            {
+              "attribute": "minecraft:generic.movement_speed",
+              "operation": "add_multiplied_base",
+              "values": [
+                -0.01,
+                -0.02,
+                -0.03,
+                -0.04,
+                -0.05
+              ]
+            }
+          ],
+          "armor/legs": [
+            {
+              "attribute": "minecraft:generic.movement_speed",
+              "operation": "add_multiplied_base",
+              "values": [
+                -0.01,
+                -0.02,
+                -0.03,
+                -0.04,
+                -0.05
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "holy",
+    "name": "Holy",
+    "description": "Deals extra damage to the undead",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:weapon"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:extra_damage",
+        "affected_entities_tag": "minecraft:undead",
+        "affected_type": "tagged",
+        "bonus_damage_per_level": 2.0
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "ignite",
+    "name": "Ignite",
+    "description": "Lights blocks on fire at a small durability cost",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:block_placer",
+        "block": {
+          "Name": "minecraft:fire",
+          "Properties": {
+            "age": "0",
+            "east": "false",
+            "north": "false",
+            "south": "false",
+            "up": "false",
+            "west": "false"
+          }
+        },
+        "cooldown": 0,
+        "damage_on_use": 1,
+        "sound": {
+          "pitch": 1.0,
+          "pitch_deviation": 0.2,
+          "sound": "minecraft:item.flintandsteel.use",
+          "volume": 1.0
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "imperial",
+    "name": "Imperial",
+    "description": "Sometimes increases gem drops when mining",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:harvest_tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:bonus_drops",
+        "base_chance": 0.15,
+        "bonus_multiplier": 0.5,
+        "ingredient": {
+          "tag": "silentgear:imperial_drops"
+        },
+        "matched_items_text_for_wiki": "gems"
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "indestructible",
+    "name": "Indestructible",
+    "description": "Prevents durability loss",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [],
+    "extraInfo": [
+      "The damage (durability lost) of the item will remain the same as when the trait was added",
+      "The item can still be repaired if desired"
+    ]
+  },
+  {
+    "id": "jabberwocky",
+    "name": "Jabberwocky",
+    "description": "\u2019Twas brillig, and the slithy toves / Did gyre and gimble in the wabe",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:harvest_tool"
+      }
+    ],
+    "effects": [],
+    "extraInfo": [
+      "Something may happen if you mine certain blocks with this"
+    ]
+  },
+  {
+    "id": "jagged",
+    "name": "Jagged",
+    "description": "Increases attack damage or decreased ranged damage as item is damaged",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:attack_damage": {
+            "base_multiplier": 0.1667,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          },
+          "silentgear:ranged_damage": {
+            "base_multiplier": -0.1667,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "kitty_vision",
+    "name": "Kitty Vision",
+    "description": "Gives night vision on helmets and curios",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:or",
+        "values": [
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:helmet"
+          },
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:curio"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:wielder_effect",
+        "potion_effects": {
+          "silentgear:curio": [
+            {
+              "type": "trait_level",
+              "duration": 318,
+              "effect": "minecraft:night_vision",
+              "levels": [
+                1
+              ]
+            }
+          ],
+          "silentgear:helmet": [
+            {
+              "type": "trait_level",
+              "duration": 318,
+              "effect": "minecraft:night_vision",
+              "levels": [
+                1
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "light",
+    "name": "Light",
+    "description": "Armor increases movement speed",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:armor"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:attribute",
+        "attribute_modifiers": {
+          "armor/chest": [
+            {
+              "attribute": "minecraft:generic.movement_speed",
+              "operation": "add_multiplied_base",
+              "values": [
+                0.01,
+                0.02,
+                0.03,
+                0.04,
+                0.05
+              ]
+            }
+          ],
+          "armor/feet": [
+            {
+              "attribute": "minecraft:generic.movement_speed",
+              "operation": "add_multiplied_base",
+              "values": [
+                0.01,
+                0.02,
+                0.03,
+                0.04,
+                0.05
+              ]
+            }
+          ],
+          "armor/head": [
+            {
+              "attribute": "minecraft:generic.movement_speed",
+              "operation": "add_multiplied_base",
+              "values": [
+                0.01,
+                0.02,
+                0.03,
+                0.04,
+                0.05
+              ]
+            }
+          ],
+          "armor/legs": [
+            {
+              "attribute": "minecraft:generic.movement_speed",
+              "operation": "add_multiplied_base",
+              "values": [
+                0.01,
+                0.02,
+                0.03,
+                0.04,
+                0.05
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "lucky",
+    "name": "Lucky",
+    "description": "Adds luck when held (this is not Fortune)",
+    "maxLevel": 7,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:attribute",
+        "attribute_modifiers": {
+          "all/any": [
+            {
+              "attribute": "minecraft:generic.luck",
+              "operation": "add_value",
+              "values": [
+                0.5,
+                1.0,
+                1.5,
+                2.0,
+                3.0,
+                4.0,
+                5.0
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": [
+      "**Luck has nothing to do with the Fortune enchantment!** It affects loot from some loot tables, but not most. It does not increase drops from normal ores. Please read here for more information: https://minecraft.gamepedia.com/Luck"
+    ]
+  },
+  {
+    "id": "lustrous",
+    "name": "Lustrous",
+    "description": "Tools gain a large harvest speed boost when in light",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:harvest_tool"
+      }
+    ],
+    "effects": [],
+    "extraInfo": []
+  },
+  {
+    "id": "magmatic",
+    "name": "Magmatic",
+    "description": "Auto-smelting",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:harvest_tool"
+      }
+    ],
+    "effects": [],
+    "extraInfo": [
+      "Smelted drops are not affected by fortune to prevent item duplication"
+    ]
+  },
+  {
+    "id": "magnetic",
+    "name": "Magnetic",
+    "description": "Pulls in nearby items",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:item_magnet",
+        "effect_range": 3.0,
+        "pull_strength": 0.06
+      }
+    ],
+    "extraInfo": [
+      "Higher levels increase range"
+    ]
+  },
+  {
+    "id": "malleable",
+    "name": "Malleable",
+    "description": "Gear sometimes takes less damage",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:durability",
+        "activation_chance": 0.1,
+        "effect_scale": -1
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "mighty",
+    "name": "Mighty",
+    "description": "Gives strength and/or haste on tools based on trait level",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:or",
+        "values": [
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:tool"
+          },
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:curio"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:wielder_effect",
+        "potion_effects": {
+          "silentgear:curio": [
+            {
+              "type": "trait_level",
+              "duration": 38,
+              "effect": "minecraft:haste",
+              "levels": [
+                1,
+                1,
+                2,
+                2,
+                3
+              ]
+            }
+          ],
+          "silentgear:tool": [
+            {
+              "type": "trait_level",
+              "duration": 38,
+              "effect": "minecraft:strength",
+              "levels": [
+                0,
+                0,
+                1,
+                1,
+                2
+              ]
+            },
+            {
+              "type": "trait_level",
+              "duration": 38,
+              "effect": "minecraft:haste",
+              "levels": [
+                1,
+                1,
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "moonwalker",
+    "name": "Moonwalker",
+    "description": "I don't believe in gravity!",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:or",
+        "values": [
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:boots"
+          },
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:curio"
+          }
+        ]
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:attribute",
+        "attribute_modifiers": {
+          "all/any": [
+            {
+              "attribute": "minecraft:generic.gravity",
+              "operation": "add_multiplied_base",
+              "values": [
+                -0.15,
+                -0.3,
+                -0.45000002,
+                -0.6,
+                -0.75
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "multi_break",
+    "name": "Multi-break",
+    "description": "TODO, not coded",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [],
+    "extraInfo": [
+      "This trait has never been coded ~~and has almost achieved meme status~~",
+      "Intended effect: mine multiple blocks like vein miner"
+    ]
+  },
+  {
+    "id": "organic",
+    "name": "Organic",
+    "description": "Gains enchantability, but loses magic damage as the item is damaged",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:enchantment_value": {
+            "base_multiplier": 0.1,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          },
+          "silentgear:magic_damage": {
+            "base_multiplier": -0.15,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "racker",
+    "name": "Racker",
+    "description": "Places netherrack at the cost of durability",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:block_placer",
+        "block": {
+          "Name": "minecraft:netherrack"
+        },
+        "cooldown": 0,
+        "damage_on_use": 3,
+        "sound": {
+          "pitch": 1.0,
+          "pitch_deviation": 0.2,
+          "sound": "minecraft:block.netherrack.place",
+          "volume": 1.0
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "reach",
+    "name": "Reach",
+    "description": "Increases block reach distance",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:attribute",
+        "attribute_modifiers": {
+          "all/any": [
+            {
+              "attribute": "minecraft:player.block_interaction_range",
+              "operation": "add_value",
+              "values": [
+                0.5,
+                1.0,
+                1.5,
+                2.0,
+                3.0
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "red_card",
+    "name": "Red Card",
+    "description": "trait.silentgear.red_card.desc",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [],
+    "extraInfo": []
+  },
+  {
+    "id": "refractive",
+    "name": "Refractive",
+    "description": "Place phantom lights when used",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:block_placer",
+        "block": {
+          "Name": "silentgear:phantom_light",
+          "Properties": {
+            "waterlogged": "false"
+          }
+        },
+        "cooldown": 0,
+        "damage_on_use": 5,
+        "sound": {
+          "pitch": 0.5,
+          "pitch_deviation": 0.1,
+          "sound": "minecraft:block.amethyst_block.step",
+          "volume": 0.75
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "renew",
+    "name": "Renew",
+    "description": "Slowly repairs the item over time",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:self_repair",
+        "activation_chance": 0.018,
+        "repair_amount": 1
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "road_maker",
+    "name": "Road Maker",
+    "description": "Turns dirt-like blocks into grass paths",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:block_filler",
+        "fill_properties": {
+          "block": "minecraft:dirt_path",
+          "facing_plane_only": false,
+          "range_x": 1,
+          "range_y": 0,
+          "range_z": 1,
+          "replace_block_entities": false
+        },
+        "sound": {
+          "pitch": 1.0,
+          "pitch_deviation": 0.1,
+          "sound": "minecraft:block.grass.break",
+          "volume": 1.0
+        },
+        "target": {
+          "block": "minecraft:grass_block"
+        },
+        "use_properties": {
+          "damage_per_block": 0.5,
+          "sneak_mode": "pass"
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "rustic",
+    "name": "Rustic",
+    "description": "Increases synergy if it's 100% or less",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:synergy_multiplier",
+        "multiplier": 0.05,
+        "range_max": 1.001,
+        "range_min": 0.749
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "sharp",
+    "name": "Sharp",
+    "description": "Gain harvest speed and attack damage as durability is lost",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:attack_damage": {
+            "base_multiplier": 0.125,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          },
+          "silentgear:harvest_speed": {
+            "base_multiplier": 0.125,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "silky",
+    "name": "Silky",
+    "description": "Adds Silk Touch to tools",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:harvest_tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:enchantment",
+        "enchantments": {
+          "minecraft:silk_touch": [
+            1
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "snow_walker",
+    "name": "Snow Walker",
+    "description": "Walk on powder snow without sinking",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [],
+    "extraInfo": [
+      "Allows the player to walk on powder snow without sinking. This will work on any armor or curio."
+    ]
+  },
+  {
+    "id": "soft",
+    "name": "Soft",
+    "description": "Reduces harvest speed as tool is damaged",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:number_property_modifier",
+        "property_modifiers": {
+          "silentgear:harvest_speed": {
+            "base_multiplier": -0.15,
+            "multiply_damage_ratio": true,
+            "multiply_original_value": true
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "spoon",
+    "name": "Spoon",
+    "description": "Pickaxes can mine soil",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:pickaxe"
+      }
+    ],
+    "effects": [],
+    "extraInfo": []
+  },
+  {
+    "id": "stellar",
+    "name": "Stellar",
+    "description": "Armor gives speed and jump boost, items slowly repair themselves",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:self_repair",
+        "activation_chance": 0.02,
+        "repair_amount": 1
+      },
+      {
+        "type": "silentgear:wielder_effect",
+        "potion_effects": {
+          "silentgear:armor": [
+            {
+              "type": "piece_count",
+              "duration": 38,
+              "effect": "minecraft:speed",
+              "levels": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "type": "piece_count",
+              "duration": 38,
+              "effect": "minecraft:jump_boost",
+              "levels": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "sturdy",
+    "name": "Sturdy",
+    "description": "Gear frequently takes less damage",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:durability",
+        "activation_chance": 0.175,
+        "effect_scale": -1
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "swift_swim",
+    "name": "Swift Swim",
+    "description": "Increases swim speed",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:attribute",
+        "attribute_modifiers": {
+          "all/any": [
+            {
+              "attribute": "neoforge:swim_speed",
+              "operation": "add_value",
+              "values": [
+                0.2,
+                0.4,
+                0.6,
+                0.8,
+                1.0
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "synergistic",
+    "name": "Synergistic",
+    "description": "Gear gets a synergy bonus (if base value is more than 100%)",
+    "maxLevel": 5,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:synergy_multiplier",
+        "multiplier": 0.04,
+        "range_min": 1.0
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "terminus",
+    "name": "Terminus",
+    "description": "Creates and places stone blocks when used",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:block_placer",
+        "block": {
+          "Name": "minecraft:stone"
+        },
+        "cooldown": 0,
+        "damage_on_use": 3,
+        "sound": {
+          "pitch": 1.0,
+          "pitch_deviation": 0.2,
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "turtle",
+    "name": "Turtle",
+    "description": "Hold your breath for longer",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:or",
+        "values": [
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:helmet"
+          },
+          {
+            "type": "silentgear:gear_type",
+            "gear_type": "silentgear:curio"
+          }
+        ]
+      }
+    ],
+    "effects": [],
+    "extraInfo": []
+  },
+  {
+    "id": "venom",
+    "name": "Venom",
+    "description": "Poisons the target when attacked",
+    "maxLevel": 5,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:target_effect",
+        "effects_by_level": {
+          "silentgear:tool": {
+            "1": [
+              {
+                "duration": 80,
+                "id": "minecraft:poison",
+                "neoforge:cures": [
+                  "protected_by_totem",
+                  "honey",
+                  "milk"
+                ],
+                "show_icon": true
+              }
+            ],
+            "2": [
+              {
+                "duration": 160,
+                "id": "minecraft:poison",
+                "neoforge:cures": [
+                  "protected_by_totem",
+                  "honey",
+                  "milk"
+                ],
+                "show_icon": true
+              }
+            ],
+            "3": [
+              {
+                "duration": 240,
+                "id": "minecraft:poison",
+                "neoforge:cures": [
+                  "protected_by_totem",
+                  "honey",
+                  "milk"
+                ],
+                "show_icon": true
+              }
+            ],
+            "4": [
+              {
+                "duration": 320,
+                "id": "minecraft:poison",
+                "neoforge:cures": [
+                  "protected_by_totem",
+                  "honey",
+                  "milk"
+                ],
+                "show_icon": true
+              }
+            ],
+            "5": [
+              {
+                "duration": 400,
+                "id": "minecraft:poison",
+                "neoforge:cures": [
+                  "protected_by_totem",
+                  "honey",
+                  "milk"
+                ],
+                "show_icon": true
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "void_ward",
+    "name": "Void Ward",
+    "description": "Saves the wearer from falling out of the world",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:armor"
+      }
+    ],
+    "effects": [],
+    "extraInfo": [
+      "When void damage is taken, the player is launched upward and given a levitation and slow falling effect"
+    ]
+  },
+  {
+    "id": "vulcan",
+    "name": "Vulcan",
+    "description": "Places obsidian at a high durability cost",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:block_placer",
+        "block": {
+          "Name": "minecraft:obsidian"
+        },
+        "cooldown": 100,
+        "damage_on_use": 20,
+        "sound": {
+          "pitch": 1.0,
+          "pitch_deviation": 0.2,
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0
+        }
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "widen",
+    "name": "Widen",
+    "description": "Increases the effect radius of hammers and excavators",
+    "maxLevel": 3,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:harvest_tool"
+      }
+    ],
+    "effects": [],
+    "extraInfo": [
+      "Adds the trait level to the effect radius",
+      "Level 1 = 5x5, 2 = 7x7, 3 = 9x9"
+    ]
+  },
+  {
+    "id": "wind_blast",
+    "name": "Wind Blast",
+    "description": "Creates a blast of wind when attacking",
+    "maxLevel": 1,
+    "conditions": [
+      {
+        "type": "silentgear:gear_type",
+        "gear_type": "silentgear:tool"
+      }
+    ],
+    "effects": [
+      {
+        "type": "silentgear:wind_blast"
+      }
+    ],
+    "extraInfo": []
+  },
+  {
+    "id": "yummy",
+    "name": "Yummy",
+    "description": "Makes the item edible, but...",
+    "maxLevel": 1,
+    "conditions": [],
+    "effects": [
+      {
+        "type": "silentgear:attach_data_components",
+        "components": {
+          "minecraft:food": {
+            "can_always_eat": true,
+            "eat_seconds": 3.2,
+            "nutrition": 10,
+            "saturation": 1.0,
+            "using_converts_to": {
+              "id": "minecraft:stick"
+            }
+          }
+        }
+      }
+    ],
+    "extraInfo": []
+  }
+]

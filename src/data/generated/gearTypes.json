@@ -1,0 +1,677 @@
+[
+  {
+    "id": "sword",
+    "name": "Sword",
+    "category": "melee",
+    "parent": "melee_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 2,
+    "mainPartId": "sword_blade",
+    "description": "Balanced melee blade with sweeping attacks."
+  },
+  {
+    "id": "katana",
+    "name": "Katana",
+    "category": "melee",
+    "parent": "melee_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "katana_blade",
+    "description": "High-damage, slightly slower blade with +12.5% base durability."
+  },
+  {
+    "id": "machete",
+    "name": "Machete",
+    "category": "melee",
+    "parent": "melee_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "machete_blade",
+    "description": "Heavy cleaver that also harvests foliage and wood efficiently."
+  },
+  {
+    "id": "spear",
+    "name": "Spear",
+    "category": "melee",
+    "parent": "melee_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 1,
+    "mainPartId": "spear_tip",
+    "description": "Extended attack reach polearm for spacing enemies."
+  },
+  {
+    "id": "mace",
+    "name": "Mace",
+    "category": "melee",
+    "parent": "melee_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "mace_core",
+    "description": "Crushing smash weapon with vanilla Mace fall-damage scaling."
+  },
+  {
+    "id": "dagger",
+    "name": "Dagger",
+    "category": "melee",
+    "parent": "melee_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 1,
+    "mainPartId": "dagger_blade",
+    "description": "Ultra-fast, lightweight single-material blade."
+  },
+  {
+    "id": "knife",
+    "name": "Knife",
+    "category": "melee",
+    "parent": "melee_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 1,
+    "mainPartId": "knife_blade",
+    "description": "Fast utility blade also used to carve template boards."
+  },
+  {
+    "id": "trident",
+    "name": "Trident",
+    "category": "melee",
+    "parent": "hybrid_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "trident_prongs",
+    "description": "Hybrid melee and throwable ranged weapon."
+  },
+  {
+    "id": "pickaxe",
+    "name": "Pickaxe",
+    "category": "tool",
+    "parent": "harvest_tool",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "pickaxe_head",
+    "description": "Standard stone and ore mining tool."
+  },
+  {
+    "id": "shovel",
+    "name": "Shovel",
+    "category": "tool",
+    "parent": "harvest_tool",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 1,
+    "mainPartId": "shovel_head",
+    "description": "Fast excavation tool for dirt, sand, and gravel."
+  },
+  {
+    "id": "axe",
+    "name": "Axe",
+    "category": "tool",
+    "parent": "harvest_tool",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "axe_head",
+    "description": "Wood chopping tool with high single-hit melee damage."
+  },
+  {
+    "id": "paxel",
+    "name": "Paxel",
+    "category": "tool",
+    "parent": "harvest_tool",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 5,
+    "mainPartId": "paxel_head",
+    "description": "All-in-one pickaxe, axe, and shovel with boosted durability."
+  },
+  {
+    "id": "hammer",
+    "name": "Hammer",
+    "category": "tool",
+    "parent": "pickaxe",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 6,
+    "mainPartId": "hammer_head",
+    "description": "3\u00d73 area-of-effect mining hammer (slower swing, massive durability)."
+  },
+  {
+    "id": "excavator",
+    "name": "Excavator",
+    "category": "tool",
+    "parent": "shovel",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 5,
+    "mainPartId": "excavator_head",
+    "description": "3\u00d73 area-of-effect digging shovel."
+  },
+  {
+    "id": "saw",
+    "name": "Saw",
+    "category": "tool",
+    "parent": "axe",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 5,
+    "mainPartId": "saw_blade",
+    "description": "Tree-felling lumber saw that clears connected logs."
+  },
+  {
+    "id": "prospector_hammer",
+    "name": "Prospector Hammer",
+    "category": "tool",
+    "parent": "pickaxe",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 2,
+    "mainPartId": "prospector_hammer_head",
+    "description": "Right-click blocks to scan nearby veins for ores."
+  },
+  {
+    "id": "hoe",
+    "name": "Hoe",
+    "category": "tool",
+    "parent": "harvest_tool",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 2,
+    "mainPartId": "hoe_head",
+    "description": "Tills farmland and harvests leaves, hay, and sculk quickly."
+  },
+  {
+    "id": "mattock",
+    "name": "Mattock",
+    "category": "tool",
+    "parent": "harvest_tool",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 4,
+    "mainPartId": "mattock_head",
+    "description": "Multi-tool combining axe, shovel, and hoe actions."
+  },
+  {
+    "id": "sickle",
+    "name": "Sickle",
+    "category": "tool",
+    "parent": "harvest_tool",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "binding",
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "sickle_blade",
+    "description": "Clears grass, crops, and leaves in a wide radius."
+  },
+  {
+    "id": "shears",
+    "name": "Shears",
+    "category": "tool",
+    "parent": "harvest_tool",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main"
+    ],
+    "optionalParts": [
+      "binding",
+      "coating"
+    ],
+    "mainMaterialCount": 2,
+    "mainPartId": "shear_blades",
+    "description": "Modular shears for wool, leaves, and vines."
+  },
+  {
+    "id": "bow",
+    "name": "Bow",
+    "category": "ranged",
+    "parent": "ranged_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod",
+      "cord"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "bow_limbs",
+    "description": "Modular bow scaling ranged damage and draw speed from limbs and bowstring."
+  },
+  {
+    "id": "crossbow",
+    "name": "Crossbow",
+    "category": "ranged",
+    "parent": "ranged_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod",
+      "cord"
+    ],
+    "optionalParts": [
+      "grip",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "crossbow_limbs",
+    "description": "High-velocity crossbow with pre-loaded shots."
+  },
+  {
+    "id": "slingshot",
+    "name": "Slingshot",
+    "category": "ranged",
+    "parent": "ranged_weapon",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod",
+      "cord"
+    ],
+    "optionalParts": [
+      "grip",
+      "coating"
+    ],
+    "mainMaterialCount": 2,
+    "mainPartId": "slingshot_limbs",
+    "description": "Rapid pebble launcher for early ranged defense."
+  },
+  {
+    "id": "arrow",
+    "name": "Arrow",
+    "category": "ranged",
+    "parent": "projectile",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod",
+      "fletching"
+    ],
+    "optionalParts": [
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 1,
+    "mainPartId": "arrow_heads",
+    "description": "Modular silent arrows combining arrowhead, shaft, and fletching."
+  },
+  {
+    "id": "fishing_rod",
+    "name": "Fishing Rod",
+    "category": "ranged",
+    "parent": "tool",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main",
+      "rod",
+      "cord"
+    ],
+    "optionalParts": [
+      "grip",
+      "coating"
+    ],
+    "mainMaterialCount": 2,
+    "mainPartId": "fishing_reel_and_hook",
+    "description": "Modular fishing rod with trait support."
+  },
+  {
+    "id": "helmet",
+    "name": "Helmet",
+    "category": "armor",
+    "parent": "armor",
+    "durabilityStat": "armor_durability",
+    "armorDurabilityMultiplier": 11,
+    "requiredParts": [
+      "main"
+    ],
+    "optionalParts": [
+      "lining",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 5,
+    "mainPartId": "helmet_plates",
+    "description": "Head protection (11\u00d7 armor durability factor)."
+  },
+  {
+    "id": "chestplate",
+    "name": "Chestplate",
+    "category": "armor",
+    "parent": "armor",
+    "durabilityStat": "armor_durability",
+    "armorDurabilityMultiplier": 16,
+    "requiredParts": [
+      "main"
+    ],
+    "optionalParts": [
+      "lining",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 8,
+    "mainPartId": "chestplate_plates",
+    "description": "Core torso armor (16\u00d7 armor durability factor, highest defense slot)."
+  },
+  {
+    "id": "leggings",
+    "name": "Leggings",
+    "category": "armor",
+    "parent": "armor",
+    "durabilityStat": "armor_durability",
+    "armorDurabilityMultiplier": 15,
+    "requiredParts": [
+      "main"
+    ],
+    "optionalParts": [
+      "lining",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 7,
+    "mainPartId": "legging_plates",
+    "description": "Leg armor (15\u00d7 armor durability factor)."
+  },
+  {
+    "id": "boots",
+    "name": "Boots",
+    "category": "armor",
+    "parent": "armor",
+    "durabilityStat": "armor_durability",
+    "armorDurabilityMultiplier": 13,
+    "requiredParts": [
+      "main"
+    ],
+    "optionalParts": [
+      "lining",
+      "tip",
+      "coating"
+    ],
+    "mainMaterialCount": 4,
+    "mainPartId": "boot_plates",
+    "description": "Footwear armor (13\u00d7 armor durability factor)."
+  },
+  {
+    "id": "elytra",
+    "name": "Elytra",
+    "category": "armor",
+    "parent": "armor",
+    "durabilityStat": "armor_durability",
+    "armorDurabilityMultiplier": 25,
+    "requiredParts": [
+      "main",
+      "binding"
+    ],
+    "optionalParts": [
+      "lining",
+      "coating"
+    ],
+    "mainMaterialCount": 6,
+    "mainPartId": "elytra_wings",
+    "description": "Glider wings with customizable durability, armor value, and traits (25\u00d7 durability factor)."
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "category": "armor",
+    "parent": "tool",
+    "durabilityStat": "armor_durability",
+    "armorDurabilityMultiplier": 22.466666666666665,
+    "requiredParts": [
+      "main",
+      "rod"
+    ],
+    "optionalParts": [
+      "coating"
+    ],
+    "mainMaterialCount": 2,
+    "mainPartId": "shield_plate",
+    "description": "Modular blocking shield (~22.47\u00d7 armor durability factor)."
+  },
+  {
+    "id": "ring",
+    "name": "Ring",
+    "category": "curio",
+    "parent": "curio",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main"
+    ],
+    "optionalParts": [
+      "setting"
+    ],
+    "mainMaterialCount": 2,
+    "mainPartId": "ring_shank",
+    "description": "Curios ring slot that grants passive material and gemstone setting traits."
+  },
+  {
+    "id": "bracelet",
+    "name": "Bracelet",
+    "category": "curio",
+    "parent": "curio",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main"
+    ],
+    "optionalParts": [
+      "setting"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "bracelet_band",
+    "description": "Curios bracelet slot for passive trait builds."
+  },
+  {
+    "id": "necklace",
+    "name": "Necklace",
+    "category": "curio",
+    "parent": "curio",
+    "durabilityStat": "durability",
+    "armorDurabilityMultiplier": 1,
+    "requiredParts": [
+      "main"
+    ],
+    "optionalParts": [
+      "setting"
+    ],
+    "mainMaterialCount": 3,
+    "mainPartId": "necklace_chain",
+    "description": "Curios necklace slot for passive trait builds."
+  }
+]

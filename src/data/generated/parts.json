@@ -1,0 +1,1443 @@
+[
+  {
+    "id": "arrow_heads",
+    "name": "Arrow Heads",
+    "serializerType": "core",
+    "gearType": "arrow",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "enchantment_value": [
+          {
+            "value": 0.0,
+            "operation": "MULTIPLY_TOTAL"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "axe_head",
+    "name": "Axe Head",
+    "serializerType": "core",
+    "gearType": "axe",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 5.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "binding",
+    "name": "Binding",
+    "serializerType": "core",
+    "gearType": "all",
+    "partType": "binding",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "boot_plates",
+    "name": "Boot Plates",
+    "serializerType": "core",
+    "gearType": "boots",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "bow_limbs",
+    "name": "Bow Limbs",
+    "serializerType": "core",
+    "gearType": "bow",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "draw_speed": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.45,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "ranged_damage": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "bracelet_band",
+    "name": "Bracelet Band",
+    "serializerType": "core",
+    "gearType": "bracelet",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "chestplate_plates",
+    "name": "Chestplate Plates",
+    "serializerType": "core",
+    "gearType": "chestplate",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "coating",
+    "name": "Coating",
+    "serializerType": "core",
+    "gearType": "all",
+    "partType": "coating",
+    "gearTypeBlacklist": [
+      "elytra"
+    ],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "cord",
+    "name": "Cord",
+    "serializerType": "core",
+    "gearType": "ranged_weapon",
+    "partType": "cord",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "crossbow_limbs",
+    "name": "Crossbow Limbs",
+    "serializerType": "core",
+    "gearType": "crossbow",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "draw_speed": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.45,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "ranged_damage": [
+          {
+            "value": 2.0,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "dagger_blade",
+    "name": "Dagger Blade",
+    "serializerType": "core",
+    "gearType": "dagger",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 2.0,
+            "operation": "ADD"
+          },
+          {
+            "value": -0.5,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 2.8,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 2.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "elytra_wings",
+    "name": "Elytra Wings",
+    "serializerType": "core",
+    "gearType": "elytra",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "armor": [
+          {
+            "value": -0.65,
+            "operation": "MULTIPLY_BASE"
+          },
+          {
+            "value": -3.5,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "excavator_head",
+    "name": "Excavator Head",
+    "serializerType": "core",
+    "gearType": "excavator",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 2.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": 1.0,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.5,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "harvest_speed": [
+          {
+            "value": -0.5,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 2.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "fishing_reel_and_hook",
+    "name": "Fishing Reel and Hook",
+    "serializerType": "core",
+    "gearType": "fishing_rod",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_speed": [
+          {
+            "value": 4.0,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": -0.5,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.75,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.25,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "fletching",
+    "name": "Fletching",
+    "serializerType": "core",
+    "gearType": "projectile",
+    "partType": "fletching",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "grip",
+    "name": "Grip",
+    "serializerType": "core",
+    "gearType": "tool",
+    "partType": "grip",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "hammer_head",
+    "name": "Hammer Head",
+    "serializerType": "core",
+    "gearType": "hammer",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 4.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 0.8,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": 1.0,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.5,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "harvest_speed": [
+          {
+            "value": -0.5,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.5,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "helmet_plates",
+    "name": "Helmet Plates",
+    "serializerType": "core",
+    "gearType": "helmet",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "hoe_head",
+    "name": "Hoe Head",
+    "serializerType": "core",
+    "gearType": "hoe",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": -1.0,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 3.0,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "katana_blade",
+    "name": "Katana Blade",
+    "serializerType": "core",
+    "gearType": "katana",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 4.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.4,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": 0.125,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.1,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "knife_blade",
+    "name": "Knife Blade",
+    "serializerType": "core",
+    "gearType": "knife",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          },
+          {
+            "value": -0.5,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 2.4,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": 0.25,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 2.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "legging_plates",
+    "name": "Legging Plates",
+    "serializerType": "core",
+    "gearType": "leggings",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "lining",
+    "name": "Lining",
+    "serializerType": "core",
+    "gearType": "armor",
+    "partType": "lining",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "mace_core",
+    "name": "Mace Core",
+    "serializerType": "core",
+    "gearType": "mace",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 3.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 0.6,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": 1.0,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "machete_blade",
+    "name": "Machete Blade",
+    "serializerType": "core",
+    "gearType": "machete",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 2.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.8,
+            "operation": "ADD"
+          }
+        ],
+        "harvest_speed": [
+          {
+            "value": 0.4,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "magnetic_upgrade",
+    "name": "Magnetic Upgrade",
+    "serializerType": "upgrade",
+    "gearType": "all",
+    "partType": "misc_upgrade",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": {
+      "matchParents": true,
+      "types": [
+        "all"
+      ]
+    },
+    "properties": {
+      "stats": {},
+      "traits": [
+        {
+          "trait": "magnetic",
+          "level": 5,
+          "conditions": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "mattock_head",
+    "name": "Mattock Head",
+    "serializerType": "core",
+    "gearType": "mattock",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.4,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": 0.25,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.25,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "harvest_speed": [
+          {
+            "value": -0.25,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.25,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "necklace_chain",
+    "name": "Necklace Chain",
+    "serializerType": "core",
+    "gearType": "necklace",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "paxel_head",
+    "name": "Paxel Head",
+    "serializerType": "core",
+    "gearType": "paxel",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 3.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": 0.35,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.3,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "harvest_speed": [
+          {
+            "value": -0.2,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.2,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "pickaxe_head",
+    "name": "Pickaxe Head",
+    "serializerType": "core",
+    "gearType": "pickaxe",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.2,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "prospector_hammer_head",
+    "name": "Prospector Hammer Head",
+    "serializerType": "core",
+    "gearType": "prospector_hammer",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 2.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.4,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": -0.25,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.25,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "harvest_speed": [
+          {
+            "value": -0.25,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.5,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "red_card_upgrade",
+    "name": "Red Card",
+    "serializerType": "upgrade",
+    "gearType": "all",
+    "partType": "misc_upgrade",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": {
+      "matchParents": true,
+      "types": [
+        "all"
+      ]
+    },
+    "properties": {
+      "stats": {
+        "rarity": [
+          {
+            "value": -5.0,
+            "operation": "ADD"
+          }
+        ]
+      },
+      "traits": [
+        {
+          "trait": "red_card",
+          "level": 1,
+          "conditions": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "ring_shank",
+    "name": "Ring Shank",
+    "serializerType": "core",
+    "gearType": "ring",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "road_maker_upgrade",
+    "name": "Road Maker Upgrade",
+    "serializerType": "upgrade",
+    "gearType": "all",
+    "partType": "misc_upgrade",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": {
+      "matchParents": false,
+      "types": [
+        "excavator"
+      ]
+    },
+    "properties": {
+      "stats": {
+        "durability": [
+          {
+            "value": 0.1,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "rarity": [
+          {
+            "value": 10.0,
+            "operation": "ADD"
+          }
+        ]
+      },
+      "traits": [
+        {
+          "trait": "road_maker",
+          "level": 1,
+          "conditions": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "rod",
+    "name": "Tool Rod",
+    "serializerType": "core",
+    "gearType": "tool",
+    "partType": "rod",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "saw_blade",
+    "name": "Saw Blade",
+    "serializerType": "core",
+    "gearType": "saw",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 2.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.6,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": 1.0,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.5,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "harvest_speed": [
+          {
+            "value": -0.75,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.5,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "setting",
+    "name": "Jewelry Setting",
+    "serializerType": "core",
+    "gearType": "curio",
+    "partType": "setting",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "shear_blades",
+    "name": "Shear Blades",
+    "serializerType": "core",
+    "gearType": "shears",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_speed": [
+          {
+            "value": 4.0,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": -0.048,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.25,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "shield_plate",
+    "name": "Shield Plate",
+    "serializerType": "core",
+    "gearType": "shield",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "shovel_head",
+    "name": "Shovel Head",
+    "serializerType": "core",
+    "gearType": "shovel",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 1.5,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 2.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "sickle_blade",
+    "name": "Sickle Blade",
+    "serializerType": "core",
+    "gearType": "sickle",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 2.2,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "slingshot_limbs",
+    "name": "Slingshot Limbs",
+    "serializerType": "core",
+    "gearType": "slingshot",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "draw_speed": [
+          {
+            "value": 1.5,
+            "operation": "ADD"
+          }
+        ],
+        "enchantment_value": [
+          {
+            "value": -0.65,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "ranged_damage": [
+          {
+            "value": 0.5,
+            "operation": "ADD"
+          },
+          {
+            "value": -0.75,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 2.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "spear_tip",
+    "name": "Spear Tip",
+    "serializerType": "core",
+    "gearType": "spear",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 3.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_reach": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.3,
+            "operation": "ADD"
+          }
+        ],
+        "durability": [
+          {
+            "value": -0.2,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.25,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "spoon_upgrade",
+    "name": "Spoon Upgrade",
+    "serializerType": "upgrade",
+    "gearType": "all",
+    "partType": "misc_upgrade",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": {
+      "matchParents": false,
+      "types": [
+        "pickaxe"
+      ]
+    },
+    "properties": {
+      "stats": {
+        "durability": [
+          {
+            "value": 0.2,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "rarity": [
+          {
+            "value": 10.0,
+            "operation": "ADD"
+          }
+        ]
+      },
+      "traits": [
+        {
+          "trait": "spoon",
+          "level": 1,
+          "conditions": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "sword_blade",
+    "name": "Sword Blade",
+    "serializerType": "core",
+    "gearType": "sword",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 3.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.6,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "tip",
+    "name": "Tip Upgrade",
+    "serializerType": "core",
+    "gearType": "all",
+    "partType": "tip",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {},
+      "traits": []
+    }
+  },
+  {
+    "id": "trident_prongs",
+    "name": "Trident Prongs",
+    "serializerType": "core",
+    "gearType": "trident",
+    "partType": "main",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": null,
+    "properties": {
+      "stats": {
+        "attack_damage": [
+          {
+            "value": 4.0,
+            "operation": "ADD"
+          }
+        ],
+        "attack_speed": [
+          {
+            "value": 1.1,
+            "operation": "ADD"
+          }
+        ],
+        "draw_speed": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "ranged_damage": [
+          {
+            "value": 1.0,
+            "operation": "ADD"
+          }
+        ],
+        "repair_efficiency": [
+          {
+            "value": 1.0,
+            "operation": "AVERAGE"
+          }
+        ]
+      },
+      "traits": []
+    }
+  },
+  {
+    "id": "wide_plate_upgrade",
+    "name": "Wide Plate Upgrade",
+    "serializerType": "upgrade",
+    "gearType": "all",
+    "partType": "misc_upgrade",
+    "gearTypeBlacklist": [],
+    "upgradeGearTypes": {
+      "matchParents": false,
+      "types": [
+        "hammer",
+        "excavator"
+      ]
+    },
+    "properties": {
+      "stats": {
+        "durability": [
+          {
+            "value": 0.1,
+            "operation": "MULTIPLY_BASE"
+          }
+        ],
+        "rarity": [
+          {
+            "value": 10.0,
+            "operation": "ADD"
+          }
+        ]
+      },
+      "traits": [
+        {
+          "trait": "widen",
+          "level": 1,
+          "conditions": []
+        }
+      ]
+    }
+  }
+]
