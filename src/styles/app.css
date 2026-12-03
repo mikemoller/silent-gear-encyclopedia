@@ -1754,3 +1754,10 @@ dialog.app-dialog::backdrop {
   height: 16px;
   accent-color: var(--color-accent);
 }
+
+/* Defer layout/paint for off-screen rows in long scrollable lists */
+.mobile-list-row,
+.trait-row-btn {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}

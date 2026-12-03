@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { PRESET_BY_ID } from '../data/presets';
-import { BUILTIN_MATERIALS, REPAIR_KIT_TIERS } from './data';
-import {
-  applyMaterialModifiers,
-  buildCompoundAlloy,
-  calculateSynergy,
-  computeGearBuild,
-  computeGraderProbabilities,
-  computeRepairPerMaterial,
-  parseCustomMaterialJson,
-} from './calculator';
-import type { GearBuild, MaterialDef } from './types';
+import { PRESET_BY_ID } from '../data/presetById';
+import type { GearBuild, MaterialDef } from '../types/gear';
+import { buildCompoundAlloy } from './alloys/buildCompoundAlloy';
+import { computeGearBuild } from './builds/computeGearBuild';
+import { computeGraderProbabilities } from './calculators/computeGraderProbabilities';
+import { computeRepairPerMaterial } from './calculators/computeRepairPerMaterial';
+import { BUILTIN_MATERIALS } from './catalog/builtinMaterials';
+import { REPAIR_KIT_TIERS } from './catalog/repairKitTiers';
+import { parseCustomMaterialJson } from './materials/parseCustomMaterialJson';
+import { applyMaterialModifiers } from './properties/applyMaterialModifiers';
+import { calculateSynergy } from './synergy/calculateSynergy';
 
 const materialMap = new Map<string, MaterialDef>(BUILTIN_MATERIALS.map((m) => [m.id, m]));
 

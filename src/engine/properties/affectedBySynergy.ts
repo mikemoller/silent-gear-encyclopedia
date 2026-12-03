@@ -1,0 +1,18 @@
+export const AFFECTED_BY_SYNERGY = new Set<string>([
+  'durability',
+  'armor_durability',
+  'enchantment_value',
+  'harvest_speed',
+  'attack_damage',
+  'magic_damage',
+  'ranged_damage',
+  'projectile_speed',
+  'armor',
+  'armor/helmet',
+  'armor/chestplate',
+  'armor/leggings',
+  'armor/boots',
+  'armor_toughness',
+  'knockback_resistance',
+  'magic_armor',
+]);

@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { CustomAlloyRecipe, GearBuild } from './types';
-import {
-  buildUrlString,
-  createBuildShareUrl,
-  decodeAlloysFromUrl,
-  decodeBuildFromUrl,
-  encodeAlloysForUrl,
-  encodeBuildForUrl,
-  isValidGearBuild,
-  isValidPartTab,
-  isValidPresetId,
-  readUrlState,
-} from './urlState';
+import type { CustomAlloyRecipe, GearBuild } from '../types/gear';
+import { isValidGearBuild } from './builds/isValidGearBuild';
+import { buildUrlString } from './url/buildUrlString';
+import { createBuildShareUrl } from './url/createBuildShareUrl';
+import { decodeAlloysFromUrl } from './url/decodeAlloysFromUrl';
+import { decodeBuildFromUrl } from './url/decodeBuildFromUrl';
+import { encodeAlloysForUrl } from './url/encodeAlloysForUrl';
+import { encodeBuildForUrl } from './url/encodeBuildForUrl';
+import { isValidPartTab } from './url/isValidPartTab';
+import { isValidPresetId } from './url/isValidPresetId';
+import { readUrlState } from './url/readUrlState';
 
 const SAMPLE_BUILD: GearBuild = {
   id: 'b1',
@@ -146,9 +144,9 @@ describe('urlState & shareable links', () => {
   it('validates GearBuild, PartTypeId, and ModpackPresetId from storage', () => {
     expect(isValidGearBuild(SAMPLE_BUILD)).toBe(true);
     expect(isValidGearBuild(null)).toBe(false);
-    expect(isValidGearBuild({ id: 'x', name: 'x', gearTypeId: '', parts: {}, miscUpgrades: [] })).toBe(
-      false
-    );
+    expect(
+      isValidGearBuild({ id: 'x', name: 'x', gearTypeId: '', parts: {}, miscUpgrades: [] })
+    ).toBe(false);
     expect(
       isValidGearBuild({
         id: 'x',
