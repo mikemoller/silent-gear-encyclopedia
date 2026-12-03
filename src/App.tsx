@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Link2, X } from 'lucide-react';
 import { AlloyWorkbenchModal } from './components/AlloyWorkbenchModal';
 import { CommandPalette } from './components/CommandPalette';
 import { ForgeSimulator } from './components/ForgeSimulator';
@@ -8,7 +9,7 @@ import { TopBar } from './components/TopBar';
 import { TraitsAndTools, type ToolsSubTab } from './components/TraitsAndTools';
 import { PRESET_BY_ID, type ModpackPresetId } from './data/presets';
 import { buildCompoundAlloy, createDefaultBuild } from './engine/calculator';
-import { BUILTIN_MATERIALS, PART_TYPE_LABELS, TRAITS } from './engine/data';
+import { BUILTIN_MATERIALS, GEAR_TYPE_BY_ID, PART_TYPE_LABELS, TRAITS } from './engine/data';
 import type {
   CustomAlloyRecipe,
   GearBuild,
@@ -17,8 +18,13 @@ import type {
   TraitDef,
 } from './engine/types';
 import {
+  createBuildShareUrl,
+  decodeAlloysFromUrl,
   decodeBuildFromUrl,
   encodeBuildForUrl,
+  isValidGearBuild,
+  isValidPartTab,
+  isValidPresetId,
   readUrlState,
   writeUrlState,
   type WorkspaceTab,
@@ -30,6 +36,34 @@ interface ToastState {
   onUndo?: () => void;
 }
 
+interface ShareDialogState {
+  url: string;
+  label: string;
+}
+
+interface SharedImportUndoSnapshot {
+  build: GearBuild;
+  compareBuild: GearBuild | null;
+  presetId: ModpackPresetId;
+  savedAlloys: CustomAlloyRecipe[];
+}
+
+interface InitialImportNotice {
+  message: string;
+  undoSnapshot?: SharedImportUndoSnapshot;
+}
+
+const STORAGE_KEYS = {
+  theme: 'sg-theme',
+  preset: 'sg-preset',
+  currentBuild: 'sg-current-build',
+  compareBuild: 'sg-compare-build',
+  materialsPartTab: 'sg-materials-part-tab',
+  savedBuilds: 'sg-saved-builds',
+  savedAlloys: 'sg-saved-alloys',
+  customMaterials: 'sg-custom-materials',
+} as const;
+
 function loadJsonStorage<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -39,64 +73,215 @@ function loadJsonStorage<T>(key: string, fallback: T): T {
   }
 }
 
-export function App() {
-  const initialUrl = useMemo(() => readUrlState(), []);
+function saveJsonStorage(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialUrl.tab);
-  const [learnSection, setLearnSection] = useState<string | undefined>(initialUrl.section);
+function loadStringStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function saveStringStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+function removeStorage(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function mergeAlloys(
+  existing: CustomAlloyRecipe[],
+  incoming: CustomAlloyRecipe[]
+): CustomAlloyRecipe[] {
+  if (incoming.length === 0) return existing;
+  const existingIds = new Set(existing.map((a) => a.id));
+  const additions = incoming.filter((a) => !existingIds.has(a.id));
+  return additions.length > 0 ? [...additions, ...existing] : existing;
+}
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to execCommand fallback
+  }
+
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function resolveInitialAppState() {
+  const url = readUrlState();
+
+  const rawSavedPreset = loadStringStorage(STORAGE_KEYS.preset);
+  const savedPreset: ModpackPresetId | null =
+    isValidPresetId(rawSavedPreset) && PRESET_BY_ID.has(rawSavedPreset) ? rawSavedPreset : null;
+
+  const rawSavedBuild = loadJsonStorage<unknown>(STORAGE_KEYS.currentBuild, null);
+  const savedBuild: GearBuild | null =
+    isValidGearBuild(rawSavedBuild) && GEAR_TYPE_BY_ID.has(rawSavedBuild.gearTypeId)
+      ? rawSavedBuild
+      : null;
+
+  const rawSavedCompare = loadJsonStorage<unknown>(STORAGE_KEYS.compareBuild, null);
+  const savedCompare: GearBuild | null =
+    isValidGearBuild(rawSavedCompare) && GEAR_TYPE_BY_ID.has(rawSavedCompare.gearTypeId)
+      ? rawSavedCompare
+      : null;
+
+  const rawSavedPartTab = loadStringStorage(STORAGE_KEYS.materialsPartTab);
+  const savedPartTab: PartTypeId = isValidPartTab(rawSavedPartTab) ? rawSavedPartTab : 'main';
+
+  const existingSavedAlloys = loadJsonStorage<CustomAlloyRecipe[]>(STORAGE_KEYS.savedAlloys, []);
+
+  const decodedBuild = url.buildEncoded ? decodeBuildFromUrl(url.buildEncoded) : null;
+  const validSharedBuild =
+    decodedBuild && GEAR_TYPE_BY_ID.has(decodedBuild.gearTypeId) ? decodedBuild : null;
+
+  const decodedCompare = url.compareEncoded ? decodeBuildFromUrl(url.compareEncoded) : null;
+  const validSharedCompare =
+    decodedCompare && GEAR_TYPE_BY_ID.has(decodedCompare.gearTypeId) ? decodedCompare : null;
+
+  const decodedSharedAlloys = url.alloysEncoded ? decodeAlloysFromUrl(url.alloysEncoded) : [];
+
+  const presetId: ModpackPresetId = url.preset ?? savedPreset ?? 'vanilla';
+  const build: GearBuild =
+    validSharedBuild ?? savedBuild ?? createDefaultBuild('pickaxe', 'Diamond Pickaxe');
+  const compareBuild: GearBuild | null =
+    validSharedCompare ?? (validSharedBuild ? null : savedCompare);
+  const materialsPartTab: PartTypeId = url.partTab ?? savedPartTab;
+  const savedAlloys = mergeAlloys(existingSavedAlloys, decodedSharedAlloys);
+
+  let importNotice: InitialImportNotice | null = null;
+  if (validSharedBuild) {
+    const buildChanged =
+      !savedBuild || encodeBuildForUrl(savedBuild) !== encodeBuildForUrl(validSharedBuild);
+    const compareChanged =
+      (savedCompare ? encodeBuildForUrl(savedCompare) : '') !==
+      (compareBuild ? encodeBuildForUrl(compareBuild) : '');
+    const presetChanged = savedPreset !== null && savedPreset !== presetId;
+    const hasPriorLocal = Boolean(savedBuild || savedCompare || savedPreset);
+    const canUndo = hasPriorLocal && (buildChanged || compareChanged || presetChanged);
+
+    importNotice = {
+      message: compareBuild
+        ? `Loaded shared build “${validSharedBuild.name}” (with comparison)`
+        : `Loaded shared build “${validSharedBuild.name}”`,
+      undoSnapshot: canUndo
+        ? {
+            build: savedBuild ?? createDefaultBuild('pickaxe', 'Diamond Pickaxe'),
+            compareBuild: savedCompare,
+            presetId: savedPreset ?? 'vanilla',
+            savedAlloys: existingSavedAlloys,
+          }
+        : undefined,
+    };
+  } else if (url.buildEncoded) {
+    importNotice = {
+      message: 'Could not load shared build link',
+    };
+  } else if (url.preset && savedPreset && url.preset !== savedPreset) {
+    const presetName = PRESET_BY_ID.get(url.preset)?.name ?? url.preset;
+    importNotice = {
+      message: `Switched pack to ${presetName}`,
+      undoSnapshot: {
+        build,
+        compareBuild,
+        presetId: savedPreset,
+        savedAlloys: existingSavedAlloys,
+      },
+    };
+  }
+
+  return {
+    tab: url.tab,
+    section: url.section,
+    materialId: url.materialId ?? null,
+    traitId: url.traitId ?? null,
+    subTab: url.subTab ?? 'traits',
+    presetId,
+    build,
+    compareBuild,
+    materialsPartTab,
+    savedAlloys,
+    importNotice,
+  };
+}
+
+export function App() {
+  const [initialState] = useState(() => resolveInitialAppState());
+
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialState.tab);
+  const [learnSection, setLearnSection] = useState<string | undefined>(initialState.section);
   const [selectedMaterialId, setSelectedMaterialId] = useState<string | null>(
-    initialUrl.materialId ?? null
+    initialState.materialId
   );
   const [materialsPartTab, setMaterialsPartTab] = useState<PartTypeId>(
-    initialUrl.partTab ?? 'main'
+    initialState.materialsPartTab
   );
-  const [selectedTraitId, setSelectedTraitId] = useState<string | null>(
-    initialUrl.traitId ?? null
-  );
-  const [toolsSubTab, setToolsSubTab] = useState<ToolsSubTab>(initialUrl.subTab ?? 'traits');
+  const [selectedTraitId, setSelectedTraitId] = useState<string | null>(initialState.traitId);
+  const [toolsSubTab, setToolsSubTab] = useState<ToolsSubTab>(initialState.subTab);
 
-  const [presetId, setPresetId] = useState<ModpackPresetId>(() => {
-    if (initialUrl.preset) return initialUrl.preset;
-    const saved = localStorage.getItem('sg-preset') as ModpackPresetId | null;
-    return saved && PRESET_BY_ID.has(saved) ? saved : 'vanilla';
-  });
+  const [presetId, setPresetId] = useState<ModpackPresetId>(initialState.presetId);
 
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const attr = document.documentElement.getAttribute('data-theme');
     return attr === 'light' ? 'light' : 'dark';
   });
 
-  const [build, setBuild] = useState<GearBuild>(() => {
-    if (initialUrl.buildEncoded) {
-      const decoded = decodeBuildFromUrl(initialUrl.buildEncoded);
-      if (decoded) return decoded;
-    }
-    return createDefaultBuild('pickaxe', 'Diamond Pickaxe');
-  });
-
-  const [compareBuild, setCompareBuild] = useState<GearBuild | null>(() => {
-    if (initialUrl.compareEncoded) {
-      return decodeBuildFromUrl(initialUrl.compareEncoded);
-    }
-    return null;
-  });
+  const [build, setBuild] = useState<GearBuild>(initialState.build);
+  const [compareBuild, setCompareBuild] = useState<GearBuild | null>(initialState.compareBuild);
 
   const [savedBuilds, setSavedBuilds] = useState<GearBuild[]>(() =>
-    loadJsonStorage<GearBuild[]>('sg-saved-builds', [])
+    loadJsonStorage<GearBuild[]>(STORAGE_KEYS.savedBuilds, [])
   );
-  const [savedAlloys, setSavedAlloys] = useState<CustomAlloyRecipe[]>(() =>
-    loadJsonStorage<CustomAlloyRecipe[]>('sg-saved-alloys', [])
-  );
+  const [savedAlloys, setSavedAlloys] = useState<CustomAlloyRecipe[]>(initialState.savedAlloys);
   const [customMaterials, setCustomMaterials] = useState<MaterialDef[]>(() =>
-    loadJsonStorage<MaterialDef[]>('sg-custom-materials', [])
+    loadJsonStorage<MaterialDef[]>(STORAGE_KEYS.customMaterials, [])
   );
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [alloyModalOpen, setAlloyModalOpen] = useState(false);
+  const [shareDialog, setShareDialog] = useState<ShareDialogState | null>(null);
+  const [shareDialogCopied, setShareDialogCopied] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [toastPaused, setToastPaused] = useState(false);
 
   const toastPopoverRef = useRef<HTMLDivElement>(null);
+  const shareDialogRef = useRef<HTMLDialogElement>(null);
+  const shareInputRef = useRef<HTMLInputElement>(null);
   const shouldPushHistoryRef = useRef(false);
   const skipNextUrlWriteRef = useRef(false);
 
@@ -106,6 +291,44 @@ export function App() {
     shouldPushHistoryRef.current = true;
     setActiveTab(nextTab);
   }, []);
+
+  // Notify user if an incoming shareable link was loaded on mount
+  useEffect(() => {
+    const notice = initialState.importNotice;
+    if (!notice) return;
+    if (notice.undoSnapshot) {
+      const snap = notice.undoSnapshot;
+      setToast({
+        message: notice.message,
+        undoLabel: 'Undo',
+        onUndo: () => {
+          setBuild(snap.build);
+          setCompareBuild(snap.compareBuild);
+          setPresetId(snap.presetId);
+          setSavedAlloys(snap.savedAlloys);
+          setToast(null);
+        },
+      });
+    } else {
+      setToast({ message: notice.message });
+    }
+  }, [initialState.importNotice]);
+
+  // Fallback Share Link modal open/close management
+  useEffect(() => {
+    const dlg = shareDialogRef.current;
+    if (!dlg) return;
+    if (shareDialog) {
+      setShareDialogCopied(false);
+      if (!dlg.open) dlg.showModal();
+      window.requestAnimationFrame(() => {
+        shareInputRef.current?.focus();
+        shareInputRef.current?.select();
+      });
+    } else if (dlg.open) {
+      dlg.close();
+    }
+  }, [shareDialog]);
 
   // Persist theme (suppress transitions for 1 frame so switch doesn't smear)
   const handleToggleTheme = useCallback(() => {
@@ -121,23 +344,39 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('sg-theme', theme);
+    saveStringStorage(STORAGE_KEYS.theme, theme);
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem('sg-preset', presetId);
+    saveStringStorage(STORAGE_KEYS.preset, presetId);
   }, [presetId]);
 
   useEffect(() => {
-    localStorage.setItem('sg-saved-builds', JSON.stringify(savedBuilds));
+    saveJsonStorage(STORAGE_KEYS.currentBuild, build);
+  }, [build]);
+
+  useEffect(() => {
+    if (compareBuild) {
+      saveJsonStorage(STORAGE_KEYS.compareBuild, compareBuild);
+    } else {
+      removeStorage(STORAGE_KEYS.compareBuild);
+    }
+  }, [compareBuild]);
+
+  useEffect(() => {
+    saveStringStorage(STORAGE_KEYS.materialsPartTab, materialsPartTab);
+  }, [materialsPartTab]);
+
+  useEffect(() => {
+    saveJsonStorage(STORAGE_KEYS.savedBuilds, savedBuilds);
   }, [savedBuilds]);
 
   useEffect(() => {
-    localStorage.setItem('sg-saved-alloys', JSON.stringify(savedAlloys));
+    saveJsonStorage(STORAGE_KEYS.savedAlloys, savedAlloys);
   }, [savedAlloys]);
 
   useEffect(() => {
-    localStorage.setItem('sg-custom-materials', JSON.stringify(customMaterials));
+    saveJsonStorage(STORAGE_KEYS.customMaterials, customMaterials);
   }, [customMaterials]);
 
   // Show toast in top layer via Popover API so it stays above <dialog>::backdrop
@@ -189,20 +428,29 @@ export function App() {
       const urlState = readUrlState();
       skipNextUrlWriteRef.current = true;
       setActiveTab(urlState.tab);
-      if (urlState.preset) setPresetId(urlState.preset);
       setLearnSection(urlState.section);
       setSelectedMaterialId(urlState.materialId ?? null);
-      setMaterialsPartTab(urlState.partTab ?? 'main');
       setSelectedTraitId(urlState.traitId ?? null);
       setToolsSubTab(urlState.subTab ?? 'traits');
+
+      // Only apply build/pack/slot overrides if a history entry explicitly contains them
+      if (urlState.preset) setPresetId(urlState.preset);
+      if (urlState.partTab) setMaterialsPartTab(urlState.partTab);
+      if (urlState.alloysEncoded) {
+        const incomingAlloys = decodeAlloysFromUrl(urlState.alloysEncoded);
+        if (incomingAlloys.length > 0) {
+          setSavedAlloys((prev) => mergeAlloys(prev, incomingAlloys));
+        }
+      }
       if (urlState.buildEncoded) {
         const decoded = decodeBuildFromUrl(urlState.buildEncoded);
-        if (decoded) setBuild(decoded);
+        if (decoded && GEAR_TYPE_BY_ID.has(decoded.gearTypeId)) setBuild(decoded);
       }
       if (urlState.compareEncoded) {
-        setCompareBuild(decodeBuildFromUrl(urlState.compareEncoded));
-      } else {
-        setCompareBuild(null);
+        const decodedCompare = decodeBuildFromUrl(urlState.compareEncoded);
+        if (decodedCompare && GEAR_TYPE_BY_ID.has(decodedCompare.gearTypeId)) {
+          setCompareBuild(decodedCompare);
+        }
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -240,7 +488,7 @@ export function App() {
     };
   }, [activePreset, customMaterials, savedAlloys]);
 
-  // Sync URL state (push on tab/tool/section navigation, replace on live edits)
+  // Sync clean navigation URL state only (build, compare, pack, and slot stay in localStorage)
   useEffect(() => {
     if (skipNextUrlWriteRef.current) {
       skipNextUrlWriteRef.current = false;
@@ -252,33 +500,18 @@ export function App() {
     writeUrlState(
       {
         tab: activeTab,
-        preset: presetId,
         section: activeTab === 'learn' ? learnSection : undefined,
         materialId:
           activeTab === 'materials' && selectedMaterialId ? selectedMaterialId : undefined,
-        partTab: activeTab === 'materials' ? materialsPartTab : undefined,
         traitId:
           activeTab === 'traits' && toolsSubTab === 'traits' && selectedTraitId
             ? selectedTraitId
             : undefined,
         subTab: activeTab === 'traits' ? toolsSubTab : undefined,
-        buildEncoded: activeTab === 'forge' ? encodeBuildForUrl(build) : undefined,
-        compareEncoded:
-          activeTab === 'forge' && compareBuild ? encodeBuildForUrl(compareBuild) : undefined,
       },
       push
     );
-  }, [
-    activeTab,
-    presetId,
-    learnSection,
-    selectedMaterialId,
-    materialsPartTab,
-    selectedTraitId,
-    toolsSubTab,
-    build,
-    compareBuild,
-  ]);
+  }, [activeTab, learnSection, selectedMaterialId, selectedTraitId, toolsSubTab]);
 
   const handleSaveBuild = useCallback((b: GearBuild) => {
     const entry: GearBuild = {
@@ -365,20 +598,67 @@ export function App() {
     [build, materialMap]
   );
 
-  const handleCopyShareLink = useCallback(async (): Promise<boolean> => {
-    const url = window.location.href;
-    try {
-      if (!navigator.clipboard?.writeText) {
-        throw new Error('Clipboard unavailable');
+  const getReferencedAlloys = useCallback(
+    (...builds: (GearBuild | null | undefined)[]): CustomAlloyRecipe[] => {
+      const neededIds = new Set<string>();
+      for (const b of builds) {
+        if (!b) continue;
+        for (const entries of Object.values(b.parts)) {
+          if (!entries) continue;
+          for (const entry of entries) {
+            neededIds.add(entry.materialId);
+          }
+        }
       }
-      await navigator.clipboard.writeText(url);
-      setToast({ message: 'Build link copied to clipboard' });
-      return true;
-    } catch {
-      setToast({ message: 'Copy the build URL directly from your browser address bar' });
+      const alloyById = new Map(savedAlloys.map((a) => [a.id, a]));
+      const result: CustomAlloyRecipe[] = [];
+      const seen = new Set<string>();
+      const visit = (id: string) => {
+        if (seen.has(id)) return;
+        const recipe = alloyById.get(id);
+        if (!recipe) return;
+        seen.add(id);
+        for (const subId of recipe.subMaterialIds) {
+          visit(subId);
+        }
+        result.push(recipe);
+      };
+      for (const id of neededIds) visit(id);
+      return result;
+    },
+    [savedAlloys]
+  );
+
+  const handleCopyShareLink = useCallback(
+    async (targetBuild?: GearBuild): Promise<boolean> => {
+      const shareBuild = targetBuild ?? build;
+      const shareCompare = targetBuild ? null : compareBuild;
+      const referencedAlloys = getReferencedAlloys(shareBuild, shareCompare);
+
+      const url = createBuildShareUrl({
+        build: shareBuild,
+        preset: presetId,
+        compareBuild: shareCompare,
+        alloys: referencedAlloys,
+      });
+
+      const copied = await copyTextToClipboard(url);
+      if (copied) {
+        if (targetBuild) {
+          setToast({ message: `Shareable link for “${targetBuild.name}” copied` });
+        } else if (shareCompare) {
+          setToast({ message: 'Shareable link (with comparison) copied' });
+        } else {
+          setToast({ message: 'Shareable build link copied' });
+        }
+        return true;
+      }
+
+      setShareDialog({ url, label: shareBuild.name });
       return false;
-    }
-  }, []);
+    },
+    [build, compareBuild, presetId, getReferencedAlloys]
+  );
 
   return (
     <div className="app-shell">
@@ -559,6 +839,88 @@ export function App() {
           handleUseMaterialInForge(alloyId, slot);
         }}
       />
+
+      {/* Fallback Share Link dialog when automatic clipboard copy is unavailable */}
+      <dialog
+        ref={shareDialogRef}
+        className="app-dialog"
+        style={{ maxWidth: 560 }}
+        aria-labelledby="share-link-dialog-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          setShareDialog(null);
+        }}
+        onClick={(e) => {
+          if (e.target === shareDialogRef.current) setShareDialog(null);
+        }}
+      >
+        {shareDialog && (
+          <div className="dialog-inner">
+            <div className="dialog-head">
+              <div className="row-wrap">
+                <Link2 size={18} aria-hidden="true" />
+                <h2 id="share-link-dialog-title" style={{ fontSize: 'var(--text-lg)' }}>
+                  Shareable build link
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon btn-sm"
+                onClick={() => setShareDialog(null)}
+                aria-label="Close share link dialog"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="dialog-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+              <p className="secondary-text">
+                Copy this link to share <strong>{shareDialog.label}</strong> with its active pack
+                settings:
+              </p>
+              <input
+                ref={shareInputRef}
+                type="text"
+                readOnly
+                className="field-input mono"
+                aria-label="Shareable build URL"
+                value={shareDialog.url}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            </div>
+            <div className="dialog-foot">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setShareDialog(null)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={async () => {
+                  const ok = await copyTextToClipboard(shareDialog.url);
+                  if (ok) {
+                    setShareDialogCopied(true);
+                    setToast({ message: 'Shareable build link copied' });
+                    window.setTimeout(() => setShareDialog(null), 700);
+                  } else {
+                    shareInputRef.current?.focus();
+                    shareInputRef.current?.select();
+                  }
+                }}
+              >
+                {shareDialogCopied ? (
+                  <Check size={15} aria-hidden="true" />
+                ) : (
+                  <Link2 size={15} aria-hidden="true" />
+                )}
+                {shareDialogCopied ? 'Copied' : 'Copy link'}
+              </button>
+            </div>
+          </div>
+        )}
+      </dialog>
 
       {/* Top-layer status toast (renders above <dialog>::backdrop via Popover API) */}
       <div

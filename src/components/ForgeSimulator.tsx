@@ -67,7 +67,7 @@ interface ForgeSimulatorProps {
   onOpenAlloyWorkbench: () => void;
   onInspectTrait: (traitId: string) => void;
   onInspectMaterial: (materialId: string) => void;
-  onCopyShareLink: () => Promise<boolean>;
+  onCopyShareLink: (targetBuild?: GearBuild) => Promise<boolean>;
 }
 
 const CATEGORIES: { id: GearCategory; label: string; icon: typeof Sword }[] = [
@@ -1316,6 +1316,15 @@ export function ForgeSimulator({
                         onClick={() => onSetCompareBuild(structuredClone(sb))}
                       >
                         Compare
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-icon btn-sm"
+                        aria-label={`Copy shareable link for ${sb.name}`}
+                        title="Copy shareable link"
+                        onClick={() => void onCopyShareLink(sb)}
+                      >
+                        <Link2 size={14} aria-hidden="true" />
                       </button>
                       <button
                         type="button"

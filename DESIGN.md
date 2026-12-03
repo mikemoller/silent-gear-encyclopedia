@@ -34,6 +34,6 @@ Live in `src/styles/tokens.css`:
 - **Do** format all numbers through `src/engine/format.ts` with `tabular-nums` in `IBM Plex Sans`.
 - **Do** group related controls with spacing and `1px` hairlines before nesting bordered boxes.
 - **Do** keep one primary filled CTA per view and pair every status color with a `+`/`−` sign, icon, or label.
-- **Do** push browser history on tab/selection changes (`popstate` supported) and keep full workspace state in the URL.
+- **Do** push browser history on tab/selection changes (`popstate` supported), keep working build/pack/slot state in `localStorage` instead of the URL, and generate shareable build links on demand.
 - **Don't** use purple gradients, gradient fills, decorative glows, emoji/star glyphs as icons, `Step N` decorative boxes, or muddy tinted chrome on selected lists.
 - **Don't** put hover states outside `@media (hover: hover)` or let focused elements slide beneath sticky headers (`--header-height` tracks responsive header height).
